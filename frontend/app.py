@@ -30,6 +30,7 @@ from src.reports.expense_report import (
 )
 from src.reports.timeline import available_crops, timeline_chart
 from src.reports.yield_report import net_profit_summary, profit_chart, yield_summary
+from src.auth import authenticate_user, register_user
 from src.theme import footer, hero, inject_global_css
 
 st.set_page_config(
@@ -60,6 +61,28 @@ TEXT = {
         "offline_caption": "100% offline · No cloud calls · CPU-only",
         "home_title": "Welcome back",
         "home_subtitle": "Track expenses, yield, and farm activity — all stored safely on this device.",
+        "login_title": "Welcome to Raithu Mitra",
+        "login_subtitle": "Login with your name and phone number to continue.",
+        "register_title": "Create a new account",
+        "register_subtitle": "Register with name, phone number, and email.",
+        "login_button": "Login",
+        "register_button": "Register",
+        "logout_button": "Logout",
+        "name": "Name",
+        "phone": "Phone number",
+        "email": "Email",
+        "phone_only_login": "Login only requires name and phone number.",
+        "auth_switch_login": "Already registered? Login",
+        "auth_switch_register": "New user? Register",
+        "login_success": "Logged in successfully.",
+        "register_success": "Registration complete. You are now logged in.",
+        "login_error": "Name and phone number did not match any registered user.",
+        "register_error": "Could not register. Please try again.",
+        "phone_already_registered": "This phone number is already registered.",
+        "required_fields": "All fields are required.",
+        "logged_in_as": "Logged in as",
+        "auth_required": "Please login or register to use Raithu Mitra.",
+        "go_to_register": "Go to Register",
         "total_records": "Total Records",
         "total_expense": "Total Expense",
         "crops_tracked": "Crops Tracked",
@@ -224,15 +247,23 @@ TEXT = {
     },
 }
 
-PAGE_IDS = ["home", "assistant", "extractor", "expense_report", "yield_report", "timeline", "manual_entry"]
+PAGE_IDS = ["login", "register", "home", "assistant", "extractor", "expense_report", "yield_report", "timeline", "manual_entry"]
 
 
 def _lang() -> str:
     return st.session_state.get("language", "en")
 
 
+def is_authenticated() -> bool:
+    return "user" in st.session_state and st.session_state["user"] is not None
+
+
 def t(key: str) -> str:
     return TEXT.get(_lang(), TEXT["en"]).get(key, TEXT["en"].get(key, key))
+
+
+def _current_user_name() -> str:
+    return st.session_state.get("user", {}).get("name", "")
 
 
 # ---------------------------------------------------------------------------
@@ -253,6 +284,8 @@ def sidebar_nav() -> str:
     )
     st.sidebar.markdown("---")
     page_labels = {
+        "login": "🔐 Login",
+        "register": "📝 Register",
         "home": f"🏠 {t('home')}",
         "assistant": f"💬 {t('assistant')}",
         "extractor": f"🤖 {t('extractor')}",
@@ -261,23 +294,99 @@ def sidebar_nav() -> str:
         "timeline": f"📅 {t('timeline')}",
         "manual_entry": f"✏️ {t('manual_entry')}",
     }
-    return st.sidebar.radio(
+    selected = st.sidebar.radio(
         t("nav"),
         PAGE_IDS,
         format_func=lambda page_id: page_labels[page_id],
         label_visibility="collapsed",
     )
 
+    if is_authenticated():
+        if selected in {"login", "register"}:
+            return "home"
+    else:
+        if selected not in {"login", "register"}:
+            return "login"
+
+    if is_authenticated() and st.sidebar.button(t("logout_button")):
+        st.session_state.pop("user", None)
+        st.experimental_rerun()
+
+    return selected
+
 
 # ---------------------------------------------------------------------------
 # Pages
 # ---------------------------------------------------------------------------
+def page_login():
+    hero(
+        f"🔐 {t('login_title')}",
+        t("login_subtitle"),
+    )
+    if "auth_mode" not in st.session_state:
+        st.session_state["auth_mode"] = "login"
+
+    with st.form("login_form"):
+        name = st.text_input(t("name"))
+        phone = st.text_input(t("phone"))
+        submitted = st.form_submit_button(t("login_button"))
+
+    if submitted:
+        if not name.strip() or not phone.strip():
+            st.warning(t("required_fields"))
+        else:
+            user = authenticate_user(name, phone)
+            if user is None:
+                st.error(t("login_error"))
+            else:
+                st.session_state["user"] = user
+                st.success(t("login_success"))
+                st.experimental_rerun()
+
+    st.write(t("phone_only_login"))
+    if st.button(t("auth_switch_register")):
+        st.session_state["auth_mode"] = "register"
+        st.experimental_rerun()
+
+
+def page_register():
+    hero(
+        f"📝 {t('register_title')}",
+        t("register_subtitle"),
+    )
+    with st.form("register_form"):
+        name = st.text_input(t("name"))
+        phone = st.text_input(t("phone"))
+        email = st.text_input(t("email"))
+        submitted = st.form_submit_button(t("register_button"))
+
+    if submitted:
+        if not name.strip() or not phone.strip() or not email.strip():
+            st.warning(t("required_fields"))
+        else:
+            success, result = register_user(name, phone, email)
+            if not success:
+                if result == "Phone number already registered.":
+                    st.error(t("phone_already_registered"))
+                else:
+                    st.error(t("register_error"))
+            else:
+                st.session_state["user"] = result
+                st.success(t("register_success"))
+                st.experimental_rerun()
+
+    if st.button(t("auth_switch_login")):
+        st.session_state["auth_mode"] = "login"
+        st.experimental_rerun()
+
+
 def page_home():
     hero(
         f"🏠 {t('home_title')}",
         t("home_subtitle"),
         ["100% Offline", "CPU-only", "Telugu · Hindi · English"],
     )
+    st.write(f"**{t('logged_in_as')}:** { _current_user_name() }")
     records = get_all_records()
 
     col1, col2, col3 = st.columns(3)
@@ -311,6 +420,7 @@ def page_add_record():
         t("extractor_subtitle"),
         ["OCR", "Local LLM", "Review", "SQLite"],
     )
+    st.write(f"**{t('logged_in_as')}:** { _current_user_name() }")
 
     tab_image, tab_pdf, tab_voice = st.tabs([f"📷 {t('photo_tab')}", f"📄 {t('pdf_tab')}", f"🎙️ {t('voice_tab')}"])
 
@@ -594,6 +704,8 @@ def page_timeline():
 # Router
 # ---------------------------------------------------------------------------
 PAGES = {
+    "login": page_login,
+    "register": page_register,
     "home": page_home,
     "assistant": page_ai_assistant,
     "extractor": page_add_record,
