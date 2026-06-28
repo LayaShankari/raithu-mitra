@@ -310,7 +310,7 @@ def sidebar_nav() -> str:
 
     if is_authenticated() and st.sidebar.button(t("logout_button")):
         st.session_state.pop("user", None)
-        st.experimental_rerun()
+        st.rerun()
 
     return selected
 
@@ -341,12 +341,12 @@ def page_login():
             else:
                 st.session_state["user"] = user
                 st.success(t("login_success"))
-                st.experimental_rerun()
+                st.rerun()
 
     st.write(t("phone_only_login"))
     if st.button(t("auth_switch_register")):
         st.session_state["auth_mode"] = "register"
-        st.experimental_rerun()
+        st.rerun()
 
 
 def page_register():
@@ -373,11 +373,11 @@ def page_register():
             else:
                 st.session_state["user"] = result
                 st.success(t("register_success"))
-                st.experimental_rerun()
+                st.rerun()
 
     if st.button(t("auth_switch_login")):
         st.session_state["auth_mode"] = "login"
-        st.experimental_rerun()
+        st.rerun()
 
 
 def page_home():
