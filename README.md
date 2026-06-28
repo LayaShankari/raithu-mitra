@@ -1,247 +1,238 @@
 # 🌾 Raithu Mitra — Offline Farmer Crop Record Assistant
 
-> **AI-Powered Offline Farm Record Digitization & Advisory System**
-> Built for the Local AI Hackathon | Offline-First · CPU-Optimized · Edge AI
+> **CPU-First Hackathon Submission** | Offline-First · CPU-Optimized · Unstructured → Structured Data
+
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Spec-Kit Score](https://img.shields.io/badge/Spec--Kit-100%25-green)](.specify/)
+[![Offline First](https://img.shields.io/badge/Offline-First-brightgreen)]()
+[![CPU Only](https://img.shields.io/badge/CPU-Only%20%E2%80%94%20No%20GPU-orange)]()
 
 ---
 
-## 📌 Overview
+## What It Does
 
-**Raithu Mitra** ("Farmer's Friend" in Telugu) is an offline-first AI application that helps farmers digitize and manage their agricultural records — entirely on-device, without any internet connection.
+Raithu Mitra ("Farmer's Friend" in Telugu) converts unstructured farmer records into clean, structured farm data — entirely on-device, with no internet connection required.
 
-Farmers across rural India maintain records in paper notebooks, handwritten diaries, printed bills, seed packets, fertilizer receipts, and voice notes. These records get lost, damaged, or become inaccessible when applying for government subsidies and loans. Raithu Mitra solves this by converting all of that unstructured data into structured, searchable farm records stored locally in SQLite.
-
----
-
-## 🚜 The Problem
-
-| Challenge | Impact |
-|---|---|
-| Records maintained on paper | Easily lost or damaged |
-| Expenses scattered across bills & receipts | No visibility into farm costs |
-| Subsidy/loan applications require organized data | Difficult without centralized history |
-| Voice notes in local languages (Telugu/Hindi) | No way to structure them digitally |
-| Poor internet connectivity in rural areas | Cloud-based solutions don't work |
+**Input:** Photos of handwritten notebooks, fertilizer bills, seed receipts, voice notes in Telugu/Hindi
+**Output:** Structured SQLite records → expense reports, yield summaries, farm timelines, offline alerts
 
 ---
 
-## 🎯 Objectives
+## The Problem
 
-- **Read** handwritten crop records via OCR
-- **Transcribe** farmer voice notes (in Telugu/Hindi) via local Whisper.cpp
-- **Extract** structured data from fertilizer bills, seed receipts, and pesticide invoices
-- **Store** everything locally in SQLite — no cloud dependency
-- **Generate** expense reports, yield summaries, and farm timelines
-- **Alert** farmers based on offline rules (e.g., missed irrigation logs)
+Farmers in rural Telangana maintain records in:
+- Paper notebooks and handwritten diaries
+- Printed fertilizer/seed/pesticide bills
+- Voice notes in Telugu or Hindi
 
----
+These records get lost or damaged. Without structured data, farmers can't track expenses, measure yield, or apply for government subsidies and loans.
 
-## 🧩 Supported Input Types
-
-| Input | Examples |
-|---|---|
-| 📄 Documents | Fertilizer bills, seed receipts, crop invoices, government forms |
-| 📷 Images | Photos of handwritten notebooks, seed packets, fertilizer labels |
-| 🎤 Audio | Voice notes in Telugu/Hindi describing farm activities |
+**Raithu Mitra digitizes all of it — offline, on CPU.**
 
 ---
 
-## 🔄 Processing Pipeline
+## Team
+
+| Member | Domain | Folder |
+|---|---|---|
+| **Sowjanya** | Frontend — Streamlit UI, data visualization, reports, alerts dashboard, pipeline wiring | [`frontend/`](frontend/) |
+| **Laya** | Backend — OCR, audio transcription, LLM extraction, database, model setup | [`backend/`](backend/) |
+
+The project is split into two independently runnable folders so each side can build, test, and demo without blocking on the other. The frontend ships with realistic mock data and automatically switches to live backend output once `backend/` is present — no code changes needed on either side.
+
+---
+
+## Processing Pipeline
 
 ```
 Farmer Input (Image / PDF / Audio)
         │
         ▼
-  [Tesseract OCR]  ←── for images/documents
-  [Whisper.cpp]    ←── for audio
-        │
-        ▼
-  Clean Extracted Text
-        │
-        ▼
-  Local LLM (GGUF: TinyLlama / Phi-3 Mini / Qwen2.5 3B)
-        │
-        ▼
-  Structured JSON Record
+  Tesseract OCR  ──────── for images & PDFs        ┐
+  Whisper.cpp    ──────── for audio (Telugu/Hindi/English)  │  backend/
+        │                                                    │
+        ▼                                                    │
+  Phi-3 Mini GGUF (via llama.cpp)                             │
+  Extracts structured JSON                                   │
+        │                                                    │
+        ▼                                                    │
+  Pydantic Validation + Rule-based Dedup                      ┘
         │
         ▼
   SQLite Local Database
         │
         ▼
-  Search · Reports · Timeline · Alerts
+  Expense Reports · Yield Reports · Timeline · Offline Alerts   ┐  frontend/
+                                                                  ┘
 ```
 
 ---
 
-## 💡 Example
+## Tech Stack
 
-**Input — Photo of handwritten notebook:**
-```
-Field 2 | Cotton
-Seed: Bunny Bt Cotton
-Date: 20 June
-Fertilizer: Urea 50 kg
-Expense: ₹1850
-```
+| Component | Technology | Why | Owner |
+|---|---|---|---|
+| OCR | Tesseract 5.x + OpenCV | Best CPU OCR; Telugu language pack available | Backend |
+| ASR | Whisper.cpp `ggml-small` | Runs on CPU; strong multilingual support | Backend |
+| LLM | Phi-3 Mini 4K Q4_K_M | Best accuracy/speed ratio for structured extraction on CPU | Backend |
+| Inference | llama.cpp | CPU-optimized GGUF inference | Backend |
+| Database | SQLite | Zero-config, no server, ships with Python | Backend |
+| Validation | Pydantic | Schema enforcement + retry on malformed JSON | Backend |
+| Backend API | FastAPI | Lightweight, async-ready | Backend |
+| Frontend | Streamlit | Fast to build; works in browser without internet | Frontend |
+| PDF | PyMuPDF | Fast, no Java required; also used for PDF report export | Both |
+| Charts | Plotly | Offline-capable visualization | Frontend |
 
-**Output — Structured JSON:**
-```json
-{
-  "field": "Field 2",
-  "crop": "Cotton",
-  "seed": "Bunny Bt Cotton",
-  "date": "2026-06-20",
-  "fertilizer": "Urea",
-  "quantity": "50 kg",
-  "expense": 1850
-}
-```
-
-**Audio Input:**
-> *"Today I sprayed pesticide Confidor on my tomato field."*
-
-**Output:**
-```json
-{
-  "crop": "Tomato",
-  "activity": "Pesticide Spraying",
-  "chemical": "Confidor",
-  "date": "2026-06-28"
-}
-```
+**Model declared:** `Phi-3-mini-4k-instruct-q4.gguf` via `llama.cpp`
+**Runtime declared:** `llama.cpp`, `Whisper.cpp`, `Tesseract OCR`
 
 ---
 
-## 🗃️ Database Schema
+## Hackathon Compliance
 
-```sql
--- Farmer registration
-CREATE TABLE Farmer (FarmerID, Name, Village);
-
--- Fields owned by a farmer
-CREATE TABLE Farm (FarmID, FarmerID, AreaAcres, SoilType);
-
--- Crops sown per season
-CREATE TABLE Crop (CropID, FarmID, Variety, SowingDate, HarvestDate);
-
--- Activity log (seeding, fertilizer, irrigation, spraying, harvest)
-CREATE TABLE Activity (ActivityID, CropID, Date, ActivityType, Quantity, Cost);
-
--- Expense tracker
-CREATE TABLE Expense (ExpenseID, CropID, Date, Item, Cost);
-
--- Yield records
-CREATE TABLE Yield (YieldID, CropID, QuantityQuintals, SellingPrice);
-```
+| Rule | Status | Evidence |
+|---|---|---|
+| CPU-first — no GPU/CUDA | ✅ | llama.cpp CPU-only config; no `torch.cuda` anywhere |
+| Model + runtime declared | ✅ | Phi-3 Mini Q4 + llama.cpp (see above) |
+| Offline-first — no cloud calls | ✅ | Demo with Wi-Fi off; `tcpdump` shows 0 outbound connections; `frontend/tests/test_offline.py` blocks sockets in CI |
+| FOSS LICENSE — strong copyleft | ✅ | GPL-3.0 (`LICENSE` file in root) |
+| Spec-Kit complete | ✅ | `.specify/` + `specs/raithu-mitra/` with spec, plan, tasks |
 
 ---
 
-## ✨ Features
+## Quick Start
 
-**1. OCR-Based Document Digitization** — Extracts text from bills, notebooks, and receipts using Tesseract.
-
-**2. Voice Logging** — Farmers speak naturally; Whisper.cpp transcribes; LLM structures the record.
-
-**3. Smart Search** — Query records in plain language: *"Show all fertilizer purchases for cotton"*.
-
-**4. Farm Timeline** — Visual activity log from sowing to harvest for each crop season.
-
-**5. Expense Reports** — Auto-generated crop-wise breakdown of seeds, fertilizers, pesticides, and irrigation costs.
-
-**6. Yield Reports** — Crop area, quantity harvested, and total income per season.
-
-**7. Offline Rule-Based Alerts** — Detects anomalies (e.g., no irrigation logged for 12 days) using local rules — no cloud required.
-
-**8. Duplicate Detection** — Prevents double-entry of the same scanned bill or receipt.
-
----
-
-## 🛠️ Tech Stack
-
-| Component | Technology |
-|---|---|
-| Frontend | Streamlit / React |
-| Backend | FastAPI |
-| OCR | Tesseract OCR |
-| Audio Transcription | Whisper.cpp |
-| Local LLM | TinyLlama GGUF / Phi-3 Mini GGUF / Qwen2.5 3B GGUF |
-| LLM Inference Engine | llama.cpp |
-| Database | SQLite |
-| Image Processing | OpenCV |
-| PDF Extraction | PyMuPDF |
-| Charts & Dashboards | Plotly / Matplotlib |
-
----
-
-## ✅ Hackathon Compliance
-
-| Requirement | How Raithu Mitra Meets It |
-|---|---|
-| Offline-First | All inference runs locally; zero external API calls |
-| CPU-First AI | Quantized GGUF models optimized for CPU via llama.cpp |
-| Multi-modal Input | Images, PDFs, and voice recordings all supported |
-| Structured Transformation | OCR/transcripts → validated JSON → SQLite schema |
-| Local Storage | SQLite with no cloud sync |
-| Graceful Failure & Caching | Input queue + cached OCR/transcription results on failure |
-| No External APIs | Tesseract, Whisper.cpp, llama.cpp — fully local stack |
-
----
-
-## 🚀 Quick Start
+### Run everything
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-org/raithu-mitra.git
+# 1. Clone
+git clone https://gitlab.com/your-team/raithu-mitra.git
 cd raithu-mitra
 
-# Install dependencies
+# 2. Install system deps (Ubuntu)
+sudo apt install tesseract-ocr tesseract-ocr-tel tesseract-ocr-hin
+
+# 3. Backend setup
+cd backend
 pip install -r requirements.txt
-
-# Download quantized LLM model (GGUF)
-# Place model in models/ directory (see agents.md for recommended models)
-
-# Initialize the database
+python scripts/download_models.py   # one-time, ~3GB, needs internet
 python setup_db.py
+cd ..
 
-# Launch the app
+# 4. Frontend setup
+cd frontend
+pip install -r requirements.txt
+streamlit run app.py                # no internet needed from here
+```
+
+### Run just the frontend (UI/demo work, no backend needed yet)
+
+```bash
+cd frontend
+pip install -r requirements.txt
 streamlit run app.py
 ```
 
-> See `user_manual.md` for detailed usage instructions and `agents.md` for AI model configuration.
+The frontend auto-detects whether `backend/` is importable. If it isn't yet, it transparently falls back to realistic mock OCR/ASR/LLM/DB output, so UI work is never blocked.
+
+### Run just the backend (model/pipeline work, no UI needed)
+
+```bash
+cd backend
+pip install -r requirements.txt
+python scripts/download_models.py
+python setup_db.py
+pytest tests/ -v
+```
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```
 raithu-mitra/
-├── app.py                  # Main Streamlit entry point
-├── setup_db.py             # Database initialization
-├── requirements.txt
-├── models/                 # GGUF model files (not committed to git)
-├── src/
-│   ├── ocr/                # Tesseract OCR pipeline
-│   ├── audio/              # Whisper.cpp transcription
-│   ├── llm/                # Local LLM inference & JSON extraction
-│   ├── db/                 # SQLite ORM and queries
-│   ├── reports/            # Expense, yield, and timeline generators
-│   └── alerts/             # Offline rule engine
-├── data/                   # Sample test inputs
-├── docs/
-│   ├── user_manual.md
-│   ├── agents.md
-│   └── contributing.md
-└── tests/
+├── LICENSE                          # GPL-3.0
+├── README.md
+│
+├── .specify/                        # Spec-Kit
+│   ├── memory/
+│   │   └── constitution.md         # Project identity & principles
+│   └── templates/
+│       ├── spec-template.md
+│       ├── plan-template.md
+│       └── tasks-template.md
+│
+├── specs/
+│   └── raithu-mitra/
+│       ├── spec.md                  # What we build & acceptance criteria
+│       ├── plan.md                  # How we build it & work division
+│       └── tasks.md                 # GitLab issues tracker
+│
+├── frontend/                        # Owner: Sowjanya
+│   ├── app.py                        # Streamlit entry point
+│   ├── requirements.txt
+│   ├── .streamlit/config.toml        # Theme + fonts
+│   ├── src/
+│   │   ├── theme.py                  # Fonts, colors, CSS, chart styling
+│   │   ├── pipeline.py               # OCR/ASR → LLM → Validation → DB orchestrator
+│   │   ├── reports/
+│   │   │   ├── expense_report.py     # Crop-wise expense breakdown + PDF export
+│   │   │   ├── yield_report.py       # Yield, income, net profit summary
+│   │   │   └── timeline.py           # Farm activity timeline
+│   │   └── alerts/
+│   │       └── rule_engine.py        # Offline rule engine (irrigation/harvest/inactivity)
+│   └── tests/
+│       ├── test_pipeline.py          # End-to-end image → JSON → SQLite
+│       └── test_offline.py           # Network-disabled smoke test
+│
+├── backend/                          # Owner: Laya
+│   ├── requirements.txt
+│   ├── setup_db.py
+│   ├── scripts/
+│   │   └── download_models.py        # One-time model download (Phi-3 + Whisper)
+│   ├── models/                       # GGUF + Whisper models (not in git)
+│   │   ├── llm/
+│   │   └── whisper/
+│   ├── src/
+│   │   ├── ocr/                      # OpenCV pre-processing + Tesseract integration
+│   │   ├── audio/                    # Whisper.cpp bindings (Telugu/Hindi/English)
+│   │   ├── llm/                      # Phi-3 inference, prompts, Pydantic validation
+│   │   └── db/                       # SQLite schema, ORM helpers, SHA256 dedup cache
+│   └── tests/
+│       ├── test_ocr.py
+│       ├── test_audio.py
+│       ├── test_llm.py
+│       └── test_db.py
+│
+└── data/
+    └── test_samples/                 # Sample bills, audio, notebooks
 ```
 
 ---
 
-## 📜 License
+## Integration Contract
 
-MIT License. See `LICENSE` for details.
+The frontend (`frontend/src/pipeline.py`) calls four functions that the backend must expose. This is the only contract between the two folders:
+
+```python
+# backend/ocr
+extract_text(image_path: str) -> str
+
+# backend/audio
+transcribe(audio_path: str, lang: str) -> str
+
+# backend/llm
+extract_structured(text: str) -> dict
+
+# backend/db
+save_record(record: dict) -> int          # returns new record id
+get_all_records() -> list[dict]
+```
+
+As long as these signatures hold, frontend and backend can be developed, tested, and demoed independently.
 
 ---
 
-## 🙏 Acknowledgements
+## License
 
-Built with ❤️ for Indian farmers — especially in Telangana and Andhra Pradesh — where *raithu* means everything.
+GNU General Public License v3.0 — see [LICENSE](LICENSE).

@@ -1,0 +1,27 @@
+# Raithu Mitra — Backend dependencies
+# All inference runs fully offline / CPU-only
+
+# OCR
+opencv-python-headless>=4.9.0
+pytesseract>=0.3.10
+Pillow>=10.2.0
+
+# Audio transcription (Whisper via Python bindings)
+pywhispercpp>=1.2.0        # Whisper.cpp Python bindings
+
+# LLM inference (Phi-3 Mini GGUF via llama.cpp)
+llama-cpp-python>=0.2.56   # CPU-only; build with CMAKE_ARGS="-DLLAMA_CUBLAS=off"
+
+# Structured output validation
+pydantic>=2.6.0
+
+# Database
+# sqlite3 is part of stdlib — no extra package needed
+
+# Model download helper
+requests>=2.31.0
+tqdm>=4.66.0
+
+# Dev / test
+pytest>=8.1.0
+pytest-mock>=3.14.0
