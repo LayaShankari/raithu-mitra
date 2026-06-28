@@ -1,93 +1,247 @@
-# Raithu Mitra
+# 🌾 Raithu Mitra — Offline Farmer Crop Record Assistant
 
+> **AI-Powered Offline Farm Record Digitization & Advisory System**
+> Built for the Local AI Hackathon | Offline-First · CPU-Optimized · Edge AI
 
+---
 
-## Getting started
+## 📌 Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+**Raithu Mitra** ("Farmer's Friend" in Telugu) is an offline-first AI application that helps farmers digitize and manage their agricultural records — entirely on-device, without any internet connection.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Farmers across rural India maintain records in paper notebooks, handwritten diaries, printed bills, seed packets, fertilizer receipts, and voice notes. These records get lost, damaged, or become inaccessible when applying for government subsidies and loans. Raithu Mitra solves this by converting all of that unstructured data into structured, searchable farm records stored locally in SQLite.
 
-## Add your files
+---
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 🚜 The Problem
+
+| Challenge | Impact |
+|---|---|
+| Records maintained on paper | Easily lost or damaged |
+| Expenses scattered across bills & receipts | No visibility into farm costs |
+| Subsidy/loan applications require organized data | Difficult without centralized history |
+| Voice notes in local languages (Telugu/Hindi) | No way to structure them digitally |
+| Poor internet connectivity in rural areas | Cloud-based solutions don't work |
+
+---
+
+## 🎯 Objectives
+
+- **Read** handwritten crop records via OCR
+- **Transcribe** farmer voice notes (in Telugu/Hindi) via local Whisper.cpp
+- **Extract** structured data from fertilizer bills, seed receipts, and pesticide invoices
+- **Store** everything locally in SQLite — no cloud dependency
+- **Generate** expense reports, yield summaries, and farm timelines
+- **Alert** farmers based on offline rules (e.g., missed irrigation logs)
+
+---
+
+## 🧩 Supported Input Types
+
+| Input | Examples |
+|---|---|
+| 📄 Documents | Fertilizer bills, seed receipts, crop invoices, government forms |
+| 📷 Images | Photos of handwritten notebooks, seed packets, fertilizer labels |
+| 🎤 Audio | Voice notes in Telugu/Hindi describing farm activities |
+
+---
+
+## 🔄 Processing Pipeline
 
 ```
-cd existing_repo
-git remote add origin https://code.swecha.org/laya_shank1407/raithu-mitra.git
-git branch -M main
-git push -uf origin main
+Farmer Input (Image / PDF / Audio)
+        │
+        ▼
+  [Tesseract OCR]  ←── for images/documents
+  [Whisper.cpp]    ←── for audio
+        │
+        ▼
+  Clean Extracted Text
+        │
+        ▼
+  Local LLM (GGUF: TinyLlama / Phi-3 Mini / Qwen2.5 3B)
+        │
+        ▼
+  Structured JSON Record
+        │
+        ▼
+  SQLite Local Database
+        │
+        ▼
+  Search · Reports · Timeline · Alerts
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://code.swecha.org/laya_shank1407/raithu-mitra/-/settings/integrations)
+## 💡 Example
 
-## Collaborate with your team
+**Input — Photo of handwritten notebook:**
+```
+Field 2 | Cotton
+Seed: Bunny Bt Cotton
+Date: 20 June
+Fertilizer: Urea 50 kg
+Expense: ₹1850
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+**Output — Structured JSON:**
+```json
+{
+  "field": "Field 2",
+  "crop": "Cotton",
+  "seed": "Bunny Bt Cotton",
+  "date": "2026-06-20",
+  "fertilizer": "Urea",
+  "quantity": "50 kg",
+  "expense": 1850
+}
+```
 
-## Test and Deploy
+**Audio Input:**
+> *"Today I sprayed pesticide Confidor on my tomato field."*
 
-Use the built-in continuous integration in GitLab.
+**Output:**
+```json
+{
+  "crop": "Tomato",
+  "activity": "Pesticide Spraying",
+  "chemical": "Confidor",
+  "date": "2026-06-28"
+}
+```
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+---
 
-***
+## 🗃️ Database Schema
 
-# Editing this README
+```sql
+-- Farmer registration
+CREATE TABLE Farmer (FarmerID, Name, Village);
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+-- Fields owned by a farmer
+CREATE TABLE Farm (FarmID, FarmerID, AreaAcres, SoilType);
 
-## Suggestions for a good README
+-- Crops sown per season
+CREATE TABLE Crop (CropID, FarmID, Variety, SowingDate, HarvestDate);
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+-- Activity log (seeding, fertilizer, irrigation, spraying, harvest)
+CREATE TABLE Activity (ActivityID, CropID, Date, ActivityType, Quantity, Cost);
 
-## Name
-Choose a self-explaining name for your project.
+-- Expense tracker
+CREATE TABLE Expense (ExpenseID, CropID, Date, Item, Cost);
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+-- Yield records
+CREATE TABLE Yield (YieldID, CropID, QuantityQuintals, SellingPrice);
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+---
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## ✨ Features
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**1. OCR-Based Document Digitization** — Extracts text from bills, notebooks, and receipts using Tesseract.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+**2. Voice Logging** — Farmers speak naturally; Whisper.cpp transcribes; LLM structures the record.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+**3. Smart Search** — Query records in plain language: *"Show all fertilizer purchases for cotton"*.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**4. Farm Timeline** — Visual activity log from sowing to harvest for each crop season.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+**5. Expense Reports** — Auto-generated crop-wise breakdown of seeds, fertilizers, pesticides, and irrigation costs.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+**6. Yield Reports** — Crop area, quantity harvested, and total income per season.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+**7. Offline Rule-Based Alerts** — Detects anomalies (e.g., no irrigation logged for 12 days) using local rules — no cloud required.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+**8. Duplicate Detection** — Prevents double-entry of the same scanned bill or receipt.
 
-## License
-For open source projects, say how it is licensed.
+---
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## 🛠️ Tech Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Streamlit / React |
+| Backend | FastAPI |
+| OCR | Tesseract OCR |
+| Audio Transcription | Whisper.cpp |
+| Local LLM | TinyLlama GGUF / Phi-3 Mini GGUF / Qwen2.5 3B GGUF |
+| LLM Inference Engine | llama.cpp |
+| Database | SQLite |
+| Image Processing | OpenCV |
+| PDF Extraction | PyMuPDF |
+| Charts & Dashboards | Plotly / Matplotlib |
+
+---
+
+## ✅ Hackathon Compliance
+
+| Requirement | How Raithu Mitra Meets It |
+|---|---|
+| Offline-First | All inference runs locally; zero external API calls |
+| CPU-First AI | Quantized GGUF models optimized for CPU via llama.cpp |
+| Multi-modal Input | Images, PDFs, and voice recordings all supported |
+| Structured Transformation | OCR/transcripts → validated JSON → SQLite schema |
+| Local Storage | SQLite with no cloud sync |
+| Graceful Failure & Caching | Input queue + cached OCR/transcription results on failure |
+| No External APIs | Tesseract, Whisper.cpp, llama.cpp — fully local stack |
+
+---
+
+## 🚀 Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/raithu-mitra.git
+cd raithu-mitra
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Download quantized LLM model (GGUF)
+# Place model in models/ directory (see agents.md for recommended models)
+
+# Initialize the database
+python setup_db.py
+
+# Launch the app
+streamlit run app.py
+```
+
+> See `user_manual.md` for detailed usage instructions and `agents.md` for AI model configuration.
+
+---
+
+## 📂 Project Structure
+
+```
+raithu-mitra/
+├── app.py                  # Main Streamlit entry point
+├── setup_db.py             # Database initialization
+├── requirements.txt
+├── models/                 # GGUF model files (not committed to git)
+├── src/
+│   ├── ocr/                # Tesseract OCR pipeline
+│   ├── audio/              # Whisper.cpp transcription
+│   ├── llm/                # Local LLM inference & JSON extraction
+│   ├── db/                 # SQLite ORM and queries
+│   ├── reports/            # Expense, yield, and timeline generators
+│   └── alerts/             # Offline rule engine
+├── data/                   # Sample test inputs
+├── docs/
+│   ├── user_manual.md
+│   ├── agents.md
+│   └── contributing.md
+└── tests/
+```
+
+---
+
+## 📜 License
+
+MIT License. See `LICENSE` for details.
+
+---
+
+## 🙏 Acknowledgements
+
+Built with ❤️ for Indian farmers — especially in Telangana and Andhra Pradesh — where *raithu* means everything.
