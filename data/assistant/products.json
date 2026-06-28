@@ -1,0 +1,212 @@
+{
+  "urea": {
+    "name": {
+      "en": "Urea",
+      "te": "యూరియా",
+      "hi": "यूरिया"
+    },
+    "what": {
+      "en": "A nitrogen fertilizer, usually 46% nitrogen.",
+      "te": "ఇది సాధారణంగా 46% నత్రజని కలిగిన ఎరువు.",
+      "hi": "यह सामान्यतः 46% नाइट्रोजन वाला उर्वरक है."
+    },
+    "uses": {
+      "en": "Supports leafy growth and crop vigour.",
+      "te": "ఆకుల పెరుగుదల మరియు పంట బలానికి ఉపయోగపడుతుంది.",
+      "hi": "पत्तियों की बढ़वार और फसल की ताकत में मदद करता है."
+    },
+    "crops": {
+      "en": "Rice, maize, cotton, vegetables, and many field crops.",
+      "te": "వరి, మొక్కజొన్న, పత్తి, కూరగాయలు మరియు ఇతర పంటలు.",
+      "hi": "धान, मक्का, कपास, सब्जियां और कई खेत फसलें."
+    },
+    "timing": {
+      "en": "Apply in split doses when soil has moisture; avoid hot midday application.",
+      "te": "మట్టిలో తేమ ఉన్నప్పుడు విడతలుగా వేయండి; మధ్యాహ్నం వేడిలో వేయవద్దు.",
+      "hi": "मिट्टी में नमी हो तो किस्तों में दें; तेज दोपहर में न डालें."
+    },
+    "benefits": {
+      "en": "Quick nitrogen supply and improved green growth.",
+      "te": "త్వరగా నత్రజని అందించి ఆకుపచ్చ పెరుగుదలను మెరుగుపరుస్తుంది.",
+      "hi": "जल्दी नाइट्रोजन देता है और हरी बढ़वार सुधारता है."
+    },
+    "safety": {
+      "en": "Do not overuse. Keep away from seed contact and wash hands after handling.",
+      "te": "అధికంగా వాడవద్దు. విత్తనానికి నేరుగా తగలకుండా చూసి, తర్వాత చేతులు కడగండి.",
+      "hi": "अधिक उपयोग न करें. बीज से सीधा संपर्क न होने दें और बाद में हाथ धोएं."
+    },
+    "notes": {
+      "en": "Follow soil test advice, crop stage, product label, and local recommendations.",
+      "te": "మట్టి పరీక్ష, పంట దశ, లేబుల్ మరియు స్థానిక సూచనలు పాటించండి.",
+      "hi": "मिट्टी जांच, फसल अवस्था, लेबल और स्थानीय सलाह का पालन करें."
+    }
+  },
+  "dap": {
+    "name": {
+      "en": "DAP",
+      "te": "డిఎపి",
+      "hi": "डीएपी"
+    },
+    "what": {
+      "en": "A fertilizer supplying nitrogen and phosphorus.",
+      "te": "నత్రజని మరియు భాస్వరం అందించే ఎరువు.",
+      "hi": "नाइट्रोजन और फॉस्फोरस देने वाला उर्वरक."
+    },
+    "uses": {
+      "en": "Helps root development and early crop establishment.",
+      "te": "వేర్ల పెరుగుదల మరియు ప్రారంభ పంట స్థాపనకు సహాయపడుతుంది.",
+      "hi": "जड़ों की बढ़वार और शुरुआती फसल स्थापना में मदद करता है."
+    },
+    "crops": {
+      "en": "Cereals, pulses, oilseeds, cotton, and vegetables.",
+      "te": "ధాన్యాలు, పప్పులు, నూనెగింజలు, పత్తి, కూరగాయలు.",
+      "hi": "अनाज, दलहन, तिलहन, कपास और सब्जियां."
+    },
+    "timing": {
+      "en": "Commonly used near sowing or planting as basal fertilizer.",
+      "te": "సాధారణంగా విత్తే సమయంలో లేదా నాటే సమయంలో బేసల్ ఎరువుగా వాడుతారు.",
+      "hi": "आमतौर पर बुवाई या रोपाई के समय बेसल खाद के रूप में दिया जाता है."
+    },
+    "benefits": {
+      "en": "Better early roots, stronger seedlings, and phosphorus supply.",
+      "te": "మంచి ప్రారంభ వేర్లు, బలమైన మొలకలు, భాస్వరం సరఫరా.",
+      "hi": "बेहतर शुरुआती जड़ें, मजबूत पौधे और फॉस्फोरस आपूर्ति."
+    },
+    "safety": {
+      "en": "Avoid direct seed contact unless label permits; store dry.",
+      "te": "లేబుల్ అనుమతిస్తే తప్ప విత్తనానికి నేరుగా తగలకుండా చూడండి; పొడిగా నిల్వ చేయండి.",
+      "hi": "लेबल अनुमति न दे तो बीज से सीधा संपर्क न रखें; सूखी जगह रखें."
+    },
+    "notes": {
+      "en": "Use based on soil test and local fertilizer schedule.",
+      "te": "మట్టి పరీక్ష మరియు స్థానిక ఎరువుల షెడ్యూల్ ఆధారంగా వాడండి.",
+      "hi": "मिट्टी जांच और स्थानीय खाद कार्यक्रम के अनुसार उपयोग करें."
+    }
+  },
+  "neem_oil": {
+    "name": {
+      "en": "Neem Oil",
+      "te": "వేప నూనె",
+      "hi": "नीम तेल"
+    },
+    "what": {
+      "en": "A botanical pest-management product made from neem seeds.",
+      "te": "వేప గింజల నుండి తయారైన సస్య ఆధారిత పురుగు నియంత్రణ ఉత్పత్తి.",
+      "hi": "नीम बीज से बना पौध-आधारित कीट प्रबंधन उत्पाद."
+    },
+    "uses": {
+      "en": "Helps manage sucking pests like aphids, whiteflies, and mites in early stages.",
+      "te": "ఆఫిడ్స్, తెల్లదోమ, మైట్స్ వంటి రసం పీల్చే పురుగులను ప్రారంభ దశలో నియంత్రించడంలో సహాయపడుతుంది.",
+      "hi": "शुरुआती अवस्था में माहू, सफेद मक्खी और माइट जैसे रस चूसने वाले कीटों में मदद करता है."
+    },
+    "crops": {
+      "en": "Vegetables, cotton, pulses, fruits, and home gardens.",
+      "te": "కూరగాయలు, పత్తి, పప్పులు, పండ్ల పంటలు, ఇంటి తోటలు.",
+      "hi": "सब्जियां, कपास, दलहन, फल फसलें और घरेलू बगीचे."
+    },
+    "timing": {
+      "en": "Spray during early infestation, preferably morning or evening.",
+      "te": "పురుగు ప్రారంభంలో ఉదయం లేదా సాయంత్రం పిచికారీ చేయండి.",
+      "hi": "कीट की शुरुआत में सुबह या शाम छिड़काव करें."
+    },
+    "benefits": {
+      "en": "Lower residue risk and useful in organic farming programs.",
+      "te": "అవశేషాల ప్రమాదం తక్కువగా ఉండి సేంద్రీయ వ్యవసాయంలో ఉపయోగపడుతుంది.",
+      "hi": "अवशेष का जोखिम कम और जैविक खेती में उपयोगी."
+    },
+    "safety": {
+      "en": "Do not mix casually with other chemicals. Wear gloves and avoid spraying in strong sun.",
+      "te": "ఇతర రసాయనాలతో యాదృచ్ఛికంగా కలపవద్దు. గ్లౌవ్స్ ధరించి, గట్టి ఎండలో పిచికారీ చేయవద్దు.",
+      "hi": "दूसरे रसायनों से बिना सलाह न मिलाएं. दस्ताने पहनें और तेज धूप में छिड़काव न करें."
+    },
+    "notes": {
+      "en": "Follow the product label and local organic certification rules where applicable.",
+      "te": "లేబుల్ మరియు అవసరమైతే స్థానిక సేంద్రీయ ధృవీకరణ నియమాలు పాటించండి.",
+      "hi": "लेबल और जहां लागू हो वहां स्थानीय जैविक प्रमाणन नियमों का पालन करें."
+    }
+  },
+  "mancozeb": {
+    "name": {
+      "en": "Mancozeb",
+      "te": "మాంకోజెబ్",
+      "hi": "मैंकोजेब"
+    },
+    "what": {
+      "en": "A protective contact fungicide.",
+      "te": "ఇది రక్షణాత్మక కాంటాక్ట్ శిలీంద్రనాశిని.",
+      "hi": "यह सुरक्षात्मक संपर्क फफूंदनाशक है."
+    },
+    "uses": {
+      "en": "Used to help prevent fungal leaf spots, blights, and downy mildew.",
+      "te": "ఆకు మచ్చలు, బ్లైట్, డౌనీ మిల్డ్యూ వంటి శిలీంద్ర తెగుళ్ల నివారణలో వాడుతారు.",
+      "hi": "पत्ती धब्बा, झुलसा और डाउनी मिल्ड्यू जैसे फफूंद रोगों की रोकथाम में उपयोग होता है."
+    },
+    "crops": {
+      "en": "Potato, tomato, grapes, chilli, onion, and other labelled crops.",
+      "te": "బంగాళాదుంప, టమాట, ద్రాక్ష, మిరప, ఉల్లి మరియు లేబుల్‌లో ఉన్న పంటలు.",
+      "hi": "आलू, टमाटर, अंगूर, मिर्च, प्याज और लेबल वाली अन्य फसलें."
+    },
+    "timing": {
+      "en": "Best as a preventive spray before disease becomes severe.",
+      "te": "తెగులు ఎక్కువ కాకముందే నివారణ పిచికారీగా వాడటం మంచిది.",
+      "hi": "रोग अधिक बढ़ने से पहले रोकथाम छिड़काव के रूप में बेहतर."
+    },
+    "benefits": {
+      "en": "Protects leaf surface and helps slow fungal spread.",
+      "te": "ఆకు ఉపరితలాన్ని రక్షించి శిలీంద్ర వ్యాప్తిని తగ్గించడంలో సహాయపడుతుంది.",
+      "hi": "पत्ती की सतह की रक्षा करता है और फफूंद फैलाव कम करने में मदद करता है."
+    },
+    "safety": {
+      "en": "Wear mask, gloves, and long sleeves. Respect waiting period on the label.",
+      "te": "మాస్క్, గ్లౌవ్స్, పొడవైన బట్టలు ధరించండి. లేబుల్‌లోని వేచి ఉండే కాలాన్ని పాటించండి.",
+      "hi": "मास्क, दस्ताने और पूरी बांह के कपड़े पहनें. लेबल पर दिए प्रतीक्षा समय का पालन करें."
+    },
+    "notes": {
+      "en": "Do not use on crops not listed on the label. Follow local plant protection advice.",
+      "te": "లేబుల్‌లో లేని పంటలపై వాడవద్దు. స్థానిక పంట రక్షణ సూచనలు పాటించండి.",
+      "hi": "लेबल में न दी गई फसलों पर उपयोग न करें. स्थानीय पौध संरक्षण सलाह मानें."
+    }
+  },
+  "emamectin_benzoate": {
+    "name": {
+      "en": "Emamectin Benzoate",
+      "te": "ఎమామెక్టిన్ బెంజోయేట్",
+      "hi": "एमामेक्टिन बेंजोएट"
+    },
+    "what": {
+      "en": "An insecticide used against several caterpillar pests.",
+      "te": "కొన్ని ఆకులు తినే పురుగుల నియంత్రణకు ఉపయోగించే పురుగుమందు.",
+      "hi": "कई इल्ली कीटों के नियंत्रण में उपयोग होने वाला कीटनाशक."
+    },
+    "uses": {
+      "en": "Helps manage bollworms, fruit borers, and leaf-feeding caterpillars where labelled.",
+      "te": "లేబుల్‌లో ఉన్నచోట బోల్‌వార్మ్, ఫలతొలిచే పురుగు, ఆకులు తినే పురుగుల నియంత్రణకు ఉపయోగపడుతుంది.",
+      "hi": "लेबल वाली फसलों में बॉलवर्म, फल छेदक और पत्ती खाने वाली इल्ली में मदद करता है."
+    },
+    "crops": {
+      "en": "Cotton, chilli, vegetables, and other crops only as per label.",
+      "te": "పత్తి, మిరప, కూరగాయలు మరియు లేబుల్‌లో ఉన్న ఇతర పంటలు మాత్రమే.",
+      "hi": "कपास, मिर्च, सब्जियां और केवल लेबल में दी गई अन्य फसलें."
+    },
+    "timing": {
+      "en": "Use when pest is noticed at early stage or economic threshold.",
+      "te": "పురుగు ప్రారంభ దశలో లేదా ఆర్థిక హానిస్థాయి వద్ద కనిపించినప్పుడు వాడండి.",
+      "hi": "कीट शुरुआती अवस्था में या आर्थिक क्षति स्तर पर दिखे तब उपयोग करें."
+    },
+    "benefits": {
+      "en": "Effective on target caterpillars when used correctly.",
+      "te": "సరైన విధంగా వాడితే లక్ష్య పురుగులపై ప్రభావవంతంగా పనిచేస్తుంది.",
+      "hi": "सही उपयोग पर लक्षित इल्ली कीटों पर प्रभावी."
+    },
+    "safety": {
+      "en": "Use protective clothing. Avoid spraying near fish ponds and flowering crops with bee activity.",
+      "te": "రక్షణ బట్టలు ధరించండి. చేపల చెరువులు మరియు తేనెటీగలు ఉన్న పుష్పించే పంటల దగ్గర పిచికారీ చేయవద్దు.",
+      "hi": "सुरक्षा कपड़े पहनें. मछली तालाब और मधुमक्खी सक्रिय फूल वाली फसल के पास छिड़काव न करें."
+    },
+    "notes": {
+      "en": "Follow label dose, waiting period, and local pest-management guidance.",
+      "te": "లేబుల్ మోతాదు, వేచి ఉండే కాలం, స్థానిక పురుగు నియంత్రణ సూచనలు పాటించండి.",
+      "hi": "लेबल मात्रा, प्रतीक्षा अवधि और स्थानीय कीट प्रबंधन सलाह का पालन करें."
+    }
+  }
+}

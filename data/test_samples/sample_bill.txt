@@ -1,0 +1,7 @@
+Raithu Mitra sample bill text
+
+Date: 2026-06-20
+Crop: Cotton
+Item: Urea fertilizer
+Quantity: 50 kg
+Amount: Rs 1850

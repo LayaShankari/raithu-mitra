@@ -5,6 +5,7 @@
 opencv-python-headless>=4.9.0
 pytesseract>=0.3.10
 Pillow>=10.2.0
+PyMuPDF>=1.24.0
 
 # Audio transcription (Whisper via Python bindings)
 pywhispercpp>=1.2.0        # Whisper.cpp Python bindings
@@ -17,6 +18,11 @@ pydantic>=2.6.0
 
 # Database
 # sqlite3 is part of stdlib — no extra package needed
+
+# Optional local API
+fastapi>=0.111.0
+uvicorn>=0.30.0
+python-multipart>=0.0.9
 
 # Model download helper
 requests>=2.31.0
