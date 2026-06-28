@@ -1,0 +1,19 @@
+Collecting pywhispercpp
+  Downloading pywhispercpp-1.5.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (13 kB)
+Requirement already satisfied: numpy in ./.venv/lib/python3.14/site-packages (from pywhispercpp) (2.5.0)
+Requirement already satisfied: requests in ./.venv/lib/python3.14/site-packages (from pywhispercpp) (2.34.2)
+Collecting tqdm (from pywhispercpp)
+  Downloading tqdm-4.68.3-py3-none-any.whl.metadata (57 kB)
+Collecting platformdirs (from pywhispercpp)
+  Using cached platformdirs-4.10.0-py3-none-any.whl.metadata (5.5 kB)
+Requirement already satisfied: charset_normalizer<4,>=2 in ./.venv/lib/python3.14/site-packages (from requests->pywhispercpp) (3.4.7)
+Requirement already satisfied: idna<4,>=2.5 in ./.venv/lib/python3.14/site-packages (from requests->pywhispercpp) (3.18)
+Requirement already satisfied: urllib3<3,>=1.26 in ./.venv/lib/python3.14/site-packages (from requests->pywhispercpp) (2.7.0)
+Requirement already satisfied: certifi>=2023.5.7 in ./.venv/lib/python3.14/site-packages (from requests->pywhispercpp) (2026.6.17)
+Downloading pywhispercpp-1.5.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (4.4 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.4/4.4 MB 5.0 MB/s eta 0:00:00
+Using cached platformdirs-4.10.0-py3-none-any.whl (22 kB)
+Downloading tqdm-4.68.3-py3-none-any.whl (78 kB)
+Installing collected packages: tqdm, platformdirs, pywhispercpp
+
+Successfully installed platformdirs-4.10.0 pywhispercpp-1.5.0 tqdm-4.68.3

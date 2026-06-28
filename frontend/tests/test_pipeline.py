@@ -12,6 +12,7 @@ FRONTEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(FRONTEND_ROOT))
 
 from src.pipeline import (  # noqa: E402
+    ask_ai_assistant,
     get_all_records,
     run_image_pipeline,
     save_manual_record,
@@ -67,3 +68,8 @@ def test_save_manual_record_rejects_missing_required_fields():
     result = save_manual_record({"record_type": "", "date": ""})
     assert result.success is False
     assert result.warnings
+
+
+def test_ask_ai_assistant_answers_agriculture_question():
+    answer = ask_ai_assistant("What is urea fertilizer?")
+    assert "Product Name: Urea" in answer

@@ -35,6 +35,7 @@ MODELS = [
     {
         "name": "Phi-3 Mini GGUF (Q4_K_M)",
         "filename": "phi-3-mini-4k-instruct.Q4_K_M.gguf",
+        "subdir": "llm",
         "url": (
             "https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf"
             "/resolve/main/Phi-3-mini-4k-instruct-q4.gguf"
@@ -44,6 +45,7 @@ MODELS = [
     {
         "name": "Whisper ggml-small (multilingual)",
         "filename": "ggml-small.bin",
+        "subdir": "whisper",
         "url": (
             "https://huggingface.co/ggerganov/whisper.cpp"
             "/resolve/main/ggml-small.bin"
@@ -105,7 +107,7 @@ def main(models_dir: Path) -> None:
     logger.info("Downloading models to: %s", models_dir)
     for model in MODELS:
         logger.info("\n[%s]", model["name"])
-        dest = models_dir / model["filename"]
+        dest = models_dir / model["subdir"] / model["filename"]
         try:
             download_file(model["url"], dest, expected_sha256=model["sha256"])
         except Exception as exc:

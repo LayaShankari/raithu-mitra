@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Environment
+.env
+
+# SQLite
+*.db
+*.sqlite3
+backend/data/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Uploads
+uploads/
+
+# Models
+models/*.gguf
+models/*.bin
+backend/models/
+!backend/models/.gitkeep
+!backend/models/llm/.gitkeep
+!backend/models/whisper/.gitkeep
+
+# Build
+build/
+dist/
+
+# Pytest
+.pytest_cache/
+
+# Mypy
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Streamlit cache
+.streamlit/secrets.toml

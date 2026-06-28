@@ -1,0 +1,19 @@
+{
+  "crops": [
+    {"name": "cotton", "aliases": ["kapas", "patti", "పత్తి"]},
+    {"name": "rice", "aliases": ["paddy", "vari", "వరి"]},
+    {"name": "maize", "aliases": ["corn", "mokka jonna", "మొక్కజొన్న"]},
+    {"name": "sorghum", "aliases": ["jowar", "jonna", "జొన్న"]},
+    {"name": "groundnut", "aliases": ["peanut", "verusenaga", "వేరుశెనగ"]},
+    {"name": "turmeric", "aliases": ["pasupu", "పసుపు"]},
+    {"name": "chilli", "aliases": ["mirchi", "మిర్చి"]},
+    {"name": "tomato", "aliases": ["టమాట"]},
+    {"name": "onion", "aliases": ["ulli", "ఉల్లి"]},
+    {"name": "sunflower", "aliases": ["పొద్దుతిరుగుడు"]},
+    {"name": "red gram", "aliases": ["pigeon pea", "kandulu", "కందులు"]},
+    {"name": "green gram", "aliases": ["moong", "pesara", "పెసర"]},
+    {"name": "black gram", "aliases": ["urad", "minumulu", "మినుములు"]},
+    {"name": "soybean", "aliases": ["soya"]},
+    {"name": "sesame", "aliases": ["nuvvulu", "నువ్వులు"]}
+  ]
+}

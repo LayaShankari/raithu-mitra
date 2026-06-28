@@ -1,0 +1,17 @@
+{
+  "non_agri": {
+    "en": "I am RaithuMitra AI. I can only answer agriculture-related questions.",
+    "te": "నేను రైతు మిత్ర AI. నేను వ్యవసాయానికి సంబంధించిన ప్రశ్నలకు మాత్రమే సమాధానం ఇవ్వగలను.",
+    "hi": "मैं RaithuMitra AI हूँ। मैं केवल कृषि से संबंधित प्रश्नों का उत्तर दे सकता हूँ."
+  },
+  "unknown_product": {
+    "en": "I do not have reliable offline information about this product. Please check the product label and ask your local agriculture officer before use.",
+    "te": "ఈ ఉత్పత్తి గురించి నాకు నమ్మదగిన ఆఫ్‌లైన్ సమాచారం లేదు. వాడే ముందు ఉత్పత్తి లేబుల్ చదవండి మరియు స్థానిక వ్యవసాయ అధికారిని సంప్రదించండి.",
+    "hi": "इस उत्पाद के बारे में मेरे पास भरोसेमंद ऑफलाइन जानकारी नहीं है। उपयोग से पहले उत्पाद का लेबल पढ़ें और स्थानीय कृषि अधिकारी से सलाह लें।"
+  },
+  "general_advice": {
+    "en": "For good soil health, test the soil before the season, add well-decomposed farmyard manure or compost, and use fertilizers only as per crop need. Keep field records for seed, fertilizer, spray, irrigation, harvest, and expenses. For pests and diseases, first identify the problem correctly, remove badly affected plant parts when practical, and use chemicals only according to the label and local agriculture guidance.",
+    "te": "మంచి మట్టి ఆరోగ్యం కోసం సీజన్‌కు ముందు మట్టి పరీక్ష చేయించండి. బాగా కుళ్లిన పశువుల ఎరువు లేదా కంపోస్ట్ వేసి, పంట అవసరానికి తగ్గట్టే ఎరువులు వాడండి. విత్తనం, ఎరువు, పిచికారీ, నీరు, పంటకోత, ఖర్చుల రికార్డులు ఉంచండి. పురుగు లేదా తెగులు ఉంటే ముందుగా సమస్యను సరిగ్గా గుర్తించి, అవసరమైతే దెబ్బతిన్న భాగాలు తొలగించి, లేబుల్ మరియు స్థానిక వ్యవసాయ సూచనల ప్రకారం మాత్రమే రసాయనాలు వాడండి.",
+    "hi": "अच्छी मिट्टी सेहत के लिए मौसम से पहले मिट्टी जांच कराएं। अच्छी तरह सड़ी गोबर खाद या कम्पोस्ट डालें और उर्वरक फसल की जरूरत के अनुसार ही दें। बीज, खाद, छिड़काव, सिंचाई, कटाई और खर्च का रिकॉर्ड रखें। कीट या रोग में पहले समस्या की सही पहचान करें, जरूरत हो तो अधिक प्रभावित भाग हटाएं, और रसायन केवल लेबल व स्थानीय कृषि सलाह के अनुसार उपयोग करें।"
+  }
+}

@@ -1,0 +1,36 @@
+stages:
+  - quality
+  - test
+
+default:
+  image: python:3.12
+
+before_script:
+  - python -m pip install --upgrade pip
+  - pip install -r requirements.txt
+  - pip install ruff mypy bandit pytest
+
+ruff:
+  stage: quality
+  script:
+    - ruff check .
+
+format:
+  stage: quality
+  script:
+    - ruff format --check .
+
+mypy:
+  stage: quality
+  script:
+    - mypy backend frontend
+
+bandit:
+  stage: quality
+  script:
+    - bandit -r backend
+
+pytest:
+  stage: test
+  script:
+    - pytest

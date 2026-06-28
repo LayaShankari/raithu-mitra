@@ -21,7 +21,12 @@ from .prompts import SYSTEM_PROMPT, build_user_prompt
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_MODEL_PATH = Path(__file__).parent.parent.parent / "models" / "phi-3-mini-4k-instruct.Q4_K_M.gguf"
+_DEFAULT_MODEL_PATH = (
+    Path(__file__).parent.parent.parent
+    / "models"
+    / "llm"
+    / "phi-3-mini-4k-instruct.Q4_K_M.gguf"
+)
 
 _VALID_RECORD_TYPES = {"expense", "sowing", "irrigation", "yield"}
 _MAX_RETRIES = 2

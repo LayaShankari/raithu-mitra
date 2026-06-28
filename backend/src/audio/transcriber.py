@@ -15,8 +15,13 @@ from typing import List
 
 logger = logging.getLogger(__name__)
 
+try:  # Kept at module scope so tests and offline packaging can patch it.
+    from pywhispercpp.model import Model  # type: ignore
+except Exception:  # pragma: no cover - handled with a clear runtime error below
+    Model = None  # type: ignore[assignment]
+
 # Path to the Whisper GGML model downloaded by scripts/download_models.py
-_DEFAULT_MODEL_PATH = Path(__file__).parent.parent.parent / "models" / "ggml-small.bin"
+_DEFAULT_MODEL_PATH = Path(__file__).parent.parent.parent / "models" / "whisper" / "ggml-small.bin"
 
 # Supported language codes
 SUPPORTED_LANGS = {"te", "hi", "en"}
@@ -44,7 +49,11 @@ def transcribe(audio_path: str, lang: str = "te") -> str:
     lang : str
         BCP-47 language code: 'te' (Telugu), 'hi' (Hindi), 'en' (English).
     """
-    result = _transcribe_internal(audio_path, lang)
+    try:
+        result = _transcribe_internal(audio_path, lang)
+    except Exception as exc:
+        _queue_retry(audio_path, lang, str(exc))
+        raise
     for w in result.warnings:
         logger.warning("[Audio] %s", w)
     return result.text
@@ -64,13 +73,11 @@ def _transcribe_internal(audio_path: str, lang: str) -> TranscriptionResult:
             "Run `python scripts/download_models.py` first."
         )
 
-    try:
-        from pywhispercpp.model import Model  # type: ignore
-    except ImportError as exc:
+    if Model is None:
         raise ImportError(
             "pywhispercpp is not installed. "
             "Run `pip install pywhispercpp` (CPU build)."
-        ) from exc
+        )
 
     model = Model(model_path, print_realtime=False, print_progress=False)
 
@@ -124,3 +131,12 @@ def _ensure_wav(audio_path: str) -> str:
         capture_output=True,
     )
     return out_wav.name
+
+
+def _queue_retry(audio_path: str, lang: str, reason: str) -> None:
+    try:
+        from backend.src.db import add_processing_job
+
+        add_processing_job(audio_path, media_type="audio", lang=lang, last_error=reason)
+    except Exception as exc:
+        logger.debug("[Audio] Retry queue skipped: %s", exc)
