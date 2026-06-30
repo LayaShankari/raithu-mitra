@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-from pathlib import Path
 
 
 def preprocess_image(image_path: str) -> np.ndarray:
