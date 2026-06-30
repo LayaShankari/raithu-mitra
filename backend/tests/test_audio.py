@@ -7,7 +7,6 @@ Whisper model loading is mocked — no GPU / model files needed in CI.
 
 from __future__ import annotations
 
-import os
 import wave
 import struct
 import pytest
