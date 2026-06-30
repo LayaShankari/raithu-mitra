@@ -7,9 +7,7 @@ Uses a temporary in-memory-style DB path so tests never touch production data.
 
 from __future__ import annotations
 
-import hashlib
 import pytest
-from pathlib import Path
 
 
 @pytest.fixture(autouse=True)
