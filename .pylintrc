@@ -1,0 +1,29 @@
+[MAIN]
+ignore=tests,data,.venv,venv,build,dist
+py-version=3.11
+jobs=0
+
+[MESSAGES CONTROL]
+disable=
+    missing-module-docstring,
+    missing-class-docstring,
+    too-few-public-methods,
+    duplicate-code,
+    fixme,
+    logging-fstring-interpolation
+
+[FORMAT]
+max-line-length=100
+
+[DESIGN]
+max-args=8
+max-locals=20
+max-branches=15
+max-statements=60
+
+[BASIC]
+good-names=i,j,k,db,id,ok,_
+
+[REPORTS]
+output-format=colorized
+score=yes
