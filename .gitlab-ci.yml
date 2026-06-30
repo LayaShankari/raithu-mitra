@@ -1,7 +1,11 @@
 stages:
-  - quality
+  - lint
+  - format
+  - type_check
   - test
+  - coverage
   - security
+  - compliance
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
@@ -31,26 +35,39 @@ default:
       tqdm
       pytest-mock
 
-quality:
-  stage: quality
+flake8_lint:
+  stage: lint
+  script:
+    - flake8 backend frontend
+
+lint:
+  stage: lint
   script:
     - ruff check .
+
+pylint:
+  stage: lint
+  script:
+    - PYTHONPATH=backend:. pylint --rcfile=.pylintrc --jobs=1 --fail-under=8.0 --disable=no-member backend frontend
+
+format:
+  stage: format
+  script:
     - ruff format --check .
-    - flake8 backend frontend
+
+type_check:
+  stage: type_check
+  script:
     - mypy backend frontend
 
-backend_tests:
+test:
   stage: test
   script:
     - PYTHONPATH=backend pytest backend/tests
-
-frontend_tests:
-  stage: test
-  script:
     - PYTHONPATH=frontend pytest frontend/tests
 
 coverage:
-  stage: test
+  stage: coverage
   script:
     - PYTHONPATH=backend pytest backend/tests --cov=backend --cov-report=term-missing --cov-report=xml:backend-coverage.xml
     - PYTHONPATH=frontend pytest frontend/tests --cov=frontend --cov-report=term-missing --cov-report=xml:frontend-coverage.xml
@@ -61,8 +78,27 @@ coverage:
       - backend-coverage.xml
       - frontend-coverage.xml
 
-security:
+secret_scan:
+  stage: security
+  script:
+    - detect-secrets-hook $(git ls-files)
+
+security_scan:
   stage: security
   script:
     - bandit -c pyproject.toml -r backend frontend
-    - semgrep --metrics=off --config .semgrep.yml backend frontend
+
+semgrep_scan:
+  stage: security
+  script:
+    - SEMGREP_ENABLE_VERSION_CHECK=0 semgrep --metrics=off --config .semgrep.yml backend frontend
+
+dead_code:
+  stage: compliance
+  script:
+    - vulture
+
+dependency_audit:
+  stage: compliance
+  script:
+    - pip-audit --local --ignore-vuln CVE-2025-69872

@@ -279,7 +279,7 @@ def _run_pdf_ocr(pdf_path: str) -> OCRResult:
     return OCRResult(text=text, confidence=confidence, warnings=warnings)
 
 
-def _enhance_for_retry(original_path: str, preprocessed: np.ndarray) -> str:
+def _enhance_for_retry(_original_path: str, preprocessed: np.ndarray) -> str:
     """
     Save a contrast-enhanced version to a temp file and return its path.
     Used for the retry queue when initial confidence is too low.

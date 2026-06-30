@@ -47,6 +47,7 @@ class FarmRecord(BaseModel):
     @field_validator("record_type")
     @classmethod
     def validate_record_type(cls, v: str) -> str:
+        _ = cls
         v = v.lower().strip()
         if v not in _VALID_RECORD_TYPES:
             raise ValueError(f"record_type must be one of {_VALID_RECORD_TYPES}, got '{v}'")
@@ -55,6 +56,7 @@ class FarmRecord(BaseModel):
     @field_validator("amount", mode="before")
     @classmethod
     def coerce_amount(cls, v) -> float:
+        _ = cls
         try:
             return float(v)
         except (TypeError, ValueError):

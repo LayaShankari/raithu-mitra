@@ -58,7 +58,7 @@ MODELS: list[ModelSpec] = [
         "filename": "ggml-small.bin",
         "subdir": "whisper",
         "url": ("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"),
-        "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+        "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",  # pragma: allowlist secret
     },
 ]
 
