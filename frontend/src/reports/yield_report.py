@@ -14,13 +14,15 @@ from src.theme import style_chart
 
 
 def _yield_dataframe(records: list[dict]) -> pd.DataFrame:
-    yield_records = [r for r in records if r.get("record_type") == "yield"]
+    yield_records = [r for r in records if str(r.get("record_type", "")).lower() == "yield"]
     if not yield_records:
         return pd.DataFrame(columns=["date", "crop", "quantity", "unit", "income"])
     df = pd.DataFrame(yield_records)
-    for col in ["date", "crop", "quantity", "unit", "income"]:
+    for col in ["date", "crop", "quantity", "unit", "income", "amount", "total_income"]:
         if col not in df.columns:
             df[col] = None
+    df["income"] = df["income"].where(df["income"].notna(), df["total_income"])
+    df["income"] = df["income"].where(df["income"].notna(), df["amount"])
     df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce").fillna(0.0)
     df["income"] = pd.to_numeric(df["income"], errors="coerce").fillna(0.0)
     df["crop"] = df["crop"].fillna("Unknown")
