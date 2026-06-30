@@ -8,6 +8,7 @@ Run with: streamlit run app.py
 
 from __future__ import annotations
 
+import importlib
 import tempfile
 from datetime import date
 
@@ -21,17 +22,23 @@ from src.pipeline import (
     get_all_records,
     save_manual_record,
     save_reviewed_record,
+    save_reviewed_records,
 )
 from src.reports.expense_report import (
     expense_breakdown_chart,
+    expense_items_table,
     expense_trend_chart,
     export_expense_pdf,
     total_expense,
 )
 from src.reports.timeline import available_crops, timeline_chart
 from src.reports.yield_report import net_profit_summary, profit_chart, yield_summary
-from src.auth import authenticate_user, register_user
+import src.auth as auth_module
 from src.theme import footer, hero, inject_global_css
+
+auth_module = importlib.reload(auth_module)
+authenticate_user = auth_module.authenticate_user
+register_user = auth_module.register_user
 
 st.set_page_config(
     page_title="Raithu Mitra | రైతు మిత్ర",
@@ -117,7 +124,10 @@ TEXT = {
         "date": "Date",
         "notes": "Notes",
         "save_sqlite": "Save to SQLite",
+        "save_all_items": "Save all bill items",
+        "bill_items": "Bill items",
         "saved": "Saved to SQLite. The dashboard is updated.",
+        "saved_items": "Saved all bill items. The dashboard is updated.",
         "updated_dashboard": "Updated Dashboard",
         "manual_title": "Manual Entry",
         "manual_subtitle": "Add or correct a record by hand — useful when OCR/voice extraction is not available offline.",
@@ -139,6 +149,7 @@ TEXT = {
         "timeline": "టైమ్‌లైన్",
         "manual_entry": "మాన్యువల్ ఎంట్రీ",
         "offline_caption": "100% ఆఫ్‌లైన్ · క్లౌడ్ కాల్స్ లేవు · CPU-only",
+        "logout_button": "లాగ్ అవుట్",
         "home_title": "మళ్లీ స్వాగతం",
         "home_subtitle": "ఖర్చులు, దిగుబడి, వ్యవసాయ పనులు అన్నీ ఈ పరికరంలోనే సురక్షితంగా నిల్వ అవుతాయి.",
         "total_records": "మొత్తం రికార్డులు",
@@ -175,7 +186,10 @@ TEXT = {
         "date": "తేదీ",
         "notes": "గమనికలు",
         "save_sqlite": "SQLiteలో సేవ్ చేయండి",
+        "save_all_items": "అన్ని బిల్ వస్తువులను సేవ్ చేయండి",
+        "bill_items": "బిల్ వస్తువులు",
         "saved": "SQLiteలో సేవ్ అయింది. డ్యాష్‌బోర్డ్ నవీకరించబడింది.",
+        "saved_items": "అన్ని బిల్ వస్తువులు సేవ్ అయ్యాయి. డ్యాష్‌బోర్డ్ నవీకరించబడింది.",
         "updated_dashboard": "నవీకరించిన డ్యాష్‌బోర్డ్",
         "manual_title": "మాన్యువల్ ఎంట్రీ",
         "manual_subtitle": "OCR/వాయిస్ ఎక్స్‌ట్రాక్షన్ ఆఫ్‌లైన్‌లో అందుబాటులో లేనప్పుడు రికార్డ్‌ను చేతితో జోడించండి లేదా సరిచేయండి.",
@@ -197,6 +211,7 @@ TEXT = {
         "timeline": "टाइमलाइन",
         "manual_entry": "मैनुअल एंट्री",
         "offline_caption": "100% ऑफलाइन · कोई क्लाउड कॉल नहीं · CPU-only",
+        "logout_button": "लॉग आउट",
         "home_title": "फिर से स्वागत है",
         "home_subtitle": "खर्च, उपज और खेती की गतिविधियां इसी डिवाइस पर सुरक्षित रखें.",
         "total_records": "कुल रिकॉर्ड",
@@ -233,7 +248,10 @@ TEXT = {
         "date": "तारीख",
         "notes": "नोट्स",
         "save_sqlite": "SQLite में सेव करें",
+        "save_all_items": "सभी बिल आइटम सेव करें",
+        "bill_items": "बिल आइटम",
         "saved": "SQLite में सेव हो गया. डैशबोर्ड अपडेट है.",
+        "saved_items": "सभी बिल आइटम सेव हो गए. डैशबोर्ड अपडेट है.",
         "updated_dashboard": "अपडेटेड डैशबोर्ड",
         "manual_title": "मैनुअल एंट्री",
         "manual_subtitle": "OCR/वॉइस एक्सट्रैक्शन ऑफलाइन उपलब्ध न होने पर रिकॉर्ड हाथ से जोड़ें या सुधारें.",
@@ -264,6 +282,19 @@ def t(key: str) -> str:
 
 def _current_user_name() -> str:
     return st.session_state.get("user", {}).get("name", "")
+
+
+def _current_user_id() -> str | None:
+    user = st.session_state.get("user")
+    if not user:
+        return None
+    return str(user.get("phone") or "").strip() or None
+
+
+def _logout() -> None:
+    for key in ("user", "assistant_history", "pending_extraction"):
+        st.session_state.pop(key, None)
+    st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -302,15 +333,17 @@ def sidebar_nav() -> str:
     )
 
     if is_authenticated():
+        st.sidebar.markdown("---")
+        st.sidebar.caption(f"{t('logged_in_as')}: {_current_user_name()}")
+        if st.sidebar.button(t("logout_button"), use_container_width=True):
+            _logout()
+
+    if is_authenticated():
         if selected in {"login", "register"}:
             return "home"
     else:
         if selected not in {"login", "register"}:
             return "login"
-
-    if is_authenticated() and st.sidebar.button(t("logout_button")):
-        st.session_state.pop("user", None)
-        st.rerun()
 
     return selected
 
@@ -387,7 +420,7 @@ def page_home():
         ["100% Offline", "CPU-only", "Telugu · Hindi · English"],
     )
     st.write(f"**{t('logged_in_as')}:** { _current_user_name() }")
-    records = get_all_records()
+    records = get_all_records(user_id=_current_user_id())
 
     col1, col2, col3 = st.columns(3)
     col1.metric(t("total_records"), len(records))
@@ -512,6 +545,7 @@ def _set_pending_extraction(result, source_file_path: str | None) -> None:
     st.session_state["pending_extraction"] = {
         "success": result.success,
         "record": result.record,
+        "records": result.records,
         "raw_text": result.raw_text,
         "warnings": result.warnings,
         "stage": result.stage,
@@ -539,6 +573,12 @@ def _render_pending_extraction() -> None:
         with st.expander(t("raw_text")):
             st.text(pending["raw_text"])
 
+    records = pending.get("records") or []
+    if len(records) > 1:
+        st.json(records)
+        _review_extracted_records_form(records, pending.get("source_file_path"))
+        return
+
     record = pending.get("record")
     if record:
         st.json(record)
@@ -551,7 +591,7 @@ def _review_extracted_form(prefill: dict, source_file_path: str | None = None) -
     if record is None:
         return
 
-    result = save_reviewed_record(record, source_file_path=source_file_path)
+    result = save_reviewed_record(record, source_file_path=source_file_path, user_id=_current_user_id())
     if result.success:
         st.session_state.pop("pending_extraction", None)
         st.success(t("saved"))
@@ -562,12 +602,46 @@ def _review_extracted_form(prefill: dict, source_file_path: str | None = None) -
             st.warning(warning)
 
 
+def _review_extracted_records_form(records: list[dict], source_file_path: str | None = None) -> None:
+    st.markdown(f"### {t('bill_items')}")
+    edited = st.data_editor(
+        records,
+        num_rows="dynamic",
+        use_container_width=True,
+        key="bill_items_editor",
+        column_order=("record_type", "crop", "item", "quantity", "unit", "amount", "date", "notes"),
+    )
+    edited_records = _records_from_editor(edited)
+    if not st.button(t("save_all_items"), type="primary"):
+        return
+
+    result = save_reviewed_records(
+        edited_records,
+        source_file_path=source_file_path,
+        user_id=_current_user_id(),
+    )
+    if result.success:
+        st.session_state.pop("pending_extraction", None)
+        st.success(t("saved_items"))
+        _render_dashboard_snapshot()
+    else:
+        st.error(result.error_message)
+        for warning in result.warnings:
+            st.warning(warning)
+
+
+def _records_from_editor(edited) -> list[dict]:
+    if hasattr(edited, "to_dict"):
+        return edited.to_dict("records")
+    return [dict(record) for record in edited]
+
+
 def _manual_correction_form(prefill: dict | None = None):
     record = _record_form("correction_form", prefill or {}, submit_label=t("save_sqlite"))
     if record is None:
         return
 
-    result = save_manual_record(record)
+    result = save_manual_record(record, user_id=_current_user_id())
     if result.success:
         st.success(t("saved"))
         _render_dashboard_snapshot()
@@ -635,7 +709,7 @@ def _date_value(value) -> date:
 
 
 def _render_dashboard_snapshot() -> None:
-    records = get_all_records()
+    records = get_all_records(user_id=_current_user_id())
     st.markdown(f"### {t('updated_dashboard')}")
     col1, col2, col3 = st.columns(3)
     col1.metric(t("total_records"), len(records))
@@ -654,7 +728,7 @@ def page_manual_entry():
 
 def page_expense_report():
     hero(f"💰 {t('expense_report')}", "See where your money is going, crop by crop.")
-    records = get_all_records()
+    records = get_all_records(user_id=_current_user_id())
     st.metric("Total Expense", f"₹ {total_expense(records):,.0f}")
 
     col1, col2 = st.columns(2)
@@ -662,6 +736,13 @@ def page_expense_report():
         st.plotly_chart(expense_breakdown_chart(records), use_container_width=True)
     with col2:
         st.plotly_chart(expense_trend_chart(records), use_container_width=True)
+
+    st.markdown("### Expense Items")
+    items_df = expense_items_table(records)
+    if items_df.empty:
+        st.info("No expense items saved yet.")
+    else:
+        st.dataframe(items_df, use_container_width=True, hide_index=True)
 
     st.markdown("---")
     farmer_name = st.text_input("Farmer name (for PDF report)", value="Farmer")
@@ -678,7 +759,7 @@ def page_expense_report():
 
 def page_yield_report():
     hero(f"🌱 {t('yield_report')}", "Yield, income, and net profit — crop by crop, season by season.")
-    records = get_all_records()
+    records = get_all_records(user_id=_current_user_id())
 
     st.markdown("### Yield Summary")
     df = yield_summary(records)
@@ -694,7 +775,7 @@ def page_yield_report():
 
 def page_timeline():
     hero(f"📅 {t('timeline')}", "From sowing to harvest — every recorded activity, in order.")
-    records = get_all_records()
+    records = get_all_records(user_id=_current_user_id())
     crops = available_crops(records)
     selected_crop = st.selectbox("Filter by crop", crops)
     st.plotly_chart(timeline_chart(records, selected_crop), use_container_width=True)
