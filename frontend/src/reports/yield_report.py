@@ -49,9 +49,17 @@ def net_profit_summary(records: list[dict]) -> pd.DataFrame:
         return pd.DataFrame(columns=["Crop", "Income (Rs)", "Expense (Rs)", "Net Profit (Rs)"])
 
     income_df = income_df.rename(columns={"crop": "Crop", "total_income": "Income (Rs)"})
-    income_df = income_df[["Crop", "Income (Rs)"]] if not income_df.empty else pd.DataFrame(columns=["Crop", "Income (Rs)"])
+    income_df = (
+        income_df[["Crop", "Income (Rs)"]]
+        if not income_df.empty
+        else pd.DataFrame(columns=["Crop", "Income (Rs)"])
+    )
 
-    expense_df = expense_df.rename(columns={"Total Spent (Rs)": "Expense (Rs)"}) if not expense_df.empty else pd.DataFrame(columns=["Crop", "Expense (Rs)"])
+    expense_df = (
+        expense_df.rename(columns={"Total Spent (Rs)": "Expense (Rs)"})
+        if not expense_df.empty
+        else pd.DataFrame(columns=["Crop", "Expense (Rs)"])
+    )
 
     merged = pd.merge(income_df, expense_df, on="Crop", how="outer").fillna(0.0)
     merged["Net Profit (Rs)"] = merged["Income (Rs)"] - merged["Expense (Rs)"]
@@ -64,7 +72,10 @@ def profit_chart(records: list[dict]):
         return style_chart(px.bar(title="No yield/expense data yet"))
     fig = px.bar(
         df.melt(id_vars="Crop", value_vars=["Income (Rs)", "Expense (Rs)", "Net Profit (Rs)"]),
-        x="Crop", y="value", color="variable", barmode="group",
+        x="Crop",
+        y="value",
+        color="variable",
+        barmode="group",
         title="Income vs Expense vs Net Profit (by crop)",
     )
     fig.update_layout(yaxis_title="Amount (₹)", legend_title="")

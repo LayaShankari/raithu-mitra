@@ -14,9 +14,7 @@ from pathlib import Path
 from typing import Any
 
 
-_DEFAULT_CROP_LIST = (
-    Path(__file__).resolve().parents[2] / "data" / "crop_list_telangana.json"
-)
+_DEFAULT_CROP_LIST = Path(__file__).resolve().parents[2] / "data" / "crop_list_telangana.json"
 _MAX_EXPENSE_INR = 100000
 _MAX_RECORD_AGE_DAYS = 365 * 2
 
@@ -63,7 +61,9 @@ def suggest_crop(crop_name: str) -> str | None:
     crops = _load_crop_names()
     if crop_name.strip().lower() in {crop.lower() for crop in crops}:
         return crop_name.strip()
-    matches = get_close_matches(crop_name.strip().lower(), [c.lower() for c in crops], n=1, cutoff=0.78)
+    matches = get_close_matches(
+        crop_name.strip().lower(), [c.lower() for c in crops], n=1, cutoff=0.78
+    )
     if not matches:
         return None
     lookup = {crop.lower(): crop for crop in crops}

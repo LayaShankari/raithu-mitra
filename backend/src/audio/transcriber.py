@@ -63,6 +63,7 @@ def transcribe(audio_path: str, lang: str = "te") -> str:
 # Internal implementation
 # ---------------------------------------------------------------------------
 
+
 def _transcribe_internal(audio_path: str, lang: str) -> TranscriptionResult:
     _validate_input(audio_path, lang)
 
@@ -75,8 +76,7 @@ def _transcribe_internal(audio_path: str, lang: str) -> TranscriptionResult:
 
     if Model is None:
         raise ImportError(
-            "pywhispercpp is not installed. "
-            "Run `pip install pywhispercpp` (CPU build)."
+            "pywhispercpp is not installed. Run `pip install pywhispercpp` (CPU build)."
         )
 
     model = Model(model_path, print_realtime=False, print_progress=False)
@@ -115,10 +115,11 @@ def _ensure_wav(audio_path: str) -> str:
         return audio_path
 
     import tempfile
-    import subprocess
+    import subprocess  # nosec B404
     import shutil
 
-    if not shutil.which("ffmpeg"):
+    ffmpeg_path = shutil.which("ffmpeg")
+    if not ffmpeg_path:
         logger.warning(
             "ffmpeg not found — passing %s directly to Whisper. "
             "Install ffmpeg for best results with MP3/M4A files.",
@@ -127,8 +128,20 @@ def _ensure_wav(audio_path: str) -> str:
         return audio_path
 
     out_wav = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-    subprocess.run(
-        ["ffmpeg", "-y", "-i", audio_path, "-ar", "16000", "-ac", "1", "-f", "wav", out_wav.name],
+    subprocess.run(  # nosec B603
+        [
+            ffmpeg_path,
+            "-y",
+            "-i",
+            audio_path,
+            "-ar",
+            "16000",
+            "-ac",
+            "1",
+            "-f",
+            "wav",
+            out_wav.name,
+        ],
         check=True,
         capture_output=True,
     )

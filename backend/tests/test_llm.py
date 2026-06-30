@@ -16,6 +16,7 @@ from unittest.mock import MagicMock, patch
 # JSON parsing
 # ---------------------------------------------------------------------------
 
+
 class TestParseJson:
     def test_clean_json_parsed(self):
         from src.llm.extractor import _parse_json
@@ -51,6 +52,7 @@ class TestParseJson:
 # Pydantic schema validation
 # ---------------------------------------------------------------------------
 
+
 class TestFarmRecord:
     def test_valid_expense_record(self):
         from src.llm.extractor import FarmRecord
@@ -83,16 +85,18 @@ class TestFarmRecord:
 # extract_structured integration (model mocked)
 # ---------------------------------------------------------------------------
 
-GOOD_RESPONSE = json.dumps({
-    "record_type": "expense",
-    "crop": "cotton",
-    "item": "DAP Fertilizer",
-    "amount": 2400,
-    "quantity": 2,
-    "unit": "bag",
-    "date": "2024-06-10",
-    "notes": None,
-})
+GOOD_RESPONSE = json.dumps(
+    {
+        "record_type": "expense",
+        "crop": "cotton",
+        "item": "DAP Fertilizer",
+        "amount": 2400,
+        "quantity": 2,
+        "unit": "bag",
+        "date": "2024-06-10",
+        "notes": None,
+    }
+)
 
 
 class TestExtractStructured:

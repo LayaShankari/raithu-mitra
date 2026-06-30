@@ -22,10 +22,7 @@ from .prompts import SYSTEM_PROMPT, build_user_prompt
 logger = logging.getLogger(__name__)
 
 _DEFAULT_MODEL_PATH = (
-    Path(__file__).parent.parent.parent
-    / "models"
-    / "llm"
-    / "phi-3-mini-4k-instruct.Q4_K_M.gguf"
+    Path(__file__).parent.parent.parent / "models" / "llm" / "phi-3-mini-4k-instruct.Q4_K_M.gguf"
 )
 
 _VALID_RECORD_TYPES = {"expense", "sowing", "irrigation", "yield"}
@@ -35,6 +32,7 @@ _MAX_RETRIES = 2
 # ---------------------------------------------------------------------------
 # Pydantic schema
 # ---------------------------------------------------------------------------
+
 
 class FarmRecord(BaseModel):
     record_type: str = Field(..., description="expense | sowing | irrigation | yield")
@@ -66,6 +64,7 @@ class FarmRecord(BaseModel):
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def extract_structured(text: str) -> dict:
     """
@@ -107,23 +106,21 @@ def _load_model():
     model_path = str(_DEFAULT_MODEL_PATH)
     if not Path(model_path).exists():
         raise FileNotFoundError(
-            f"Phi-3 model not found at {model_path}. "
-            "Run `python scripts/download_models.py` first."
+            f"Phi-3 model not found at {model_path}. Run `python scripts/download_models.py` first."
         )
 
     try:
         from llama_cpp import Llama  # type: ignore
     except ImportError as exc:
         raise ImportError(
-            "llama-cpp-python is not installed. "
-            "Run: pip install llama-cpp-python"
+            "llama-cpp-python is not installed. Run: pip install llama-cpp-python"
         ) from exc
 
     logger.info("[LLM] Loading Phi-3 Mini model from %s ...", model_path)
     _llm_instance = Llama(
         model_path=model_path,
-        n_ctx=2048,        # Context window
-        n_threads=4,       # CPU threads; tune per machine
+        n_ctx=2048,  # Context window
+        n_threads=4,  # CPU threads; tune per machine
         verbose=False,
     )
     logger.info("[LLM] Model loaded.")
@@ -140,7 +137,7 @@ def _infer(llm, text: str) -> str:
     output = llm(
         prompt,
         max_tokens=512,
-        temperature=0.0,   # Deterministic — we want structured output
+        temperature=0.0,  # Deterministic — we want structured output
         stop=["<|end|>", "<|user|>"],
     )
     return output["choices"][0]["text"].strip()

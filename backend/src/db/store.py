@@ -26,6 +26,7 @@ _DEFAULT_DB_PATH = Path(__file__).parent.parent.parent / "data" / "raithu_mitra.
 # Connection management
 # ---------------------------------------------------------------------------
 
+
 def _get_db_path() -> Path:
     db_path = _DEFAULT_DB_PATH
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -65,9 +66,7 @@ def _ddl_without_migrated_indexes() -> str:
 
 
 def _migrate_schema(conn: sqlite3.Connection) -> None:
-    farmer_columns = {
-        row["name"] for row in conn.execute("PRAGMA table_info(farmers)").fetchall()
-    }
+    farmer_columns = {row["name"] for row in conn.execute("PRAGMA table_info(farmers)").fetchall()}
     if "email" not in farmer_columns:
         conn.execute("ALTER TABLE farmers ADD COLUMN email TEXT")
 
@@ -105,6 +104,7 @@ def _migrate_schema(conn: sqlite3.Connection) -> None:
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def save_farmer(name: str, phone: str | None = None, email: str | None = None) -> int:
     """Create or update a farmer profile from the registration form."""
     ensure_schema()
@@ -118,9 +118,13 @@ def save_farmer(name: str, phone: str | None = None, email: str | None = None) -
     with _connect() as conn:
         row = None
         if phone:
-            row = conn.execute("SELECT id FROM farmers WHERE phone = ? LIMIT 1", (phone,)).fetchone()
+            row = conn.execute(
+                "SELECT id FROM farmers WHERE phone = ? LIMIT 1", (phone,)
+            ).fetchone()
         if row is None and email:
-            row = conn.execute("SELECT id FROM farmers WHERE email = ? LIMIT 1", (email,)).fetchone()
+            row = conn.execute(
+                "SELECT id FROM farmers WHERE email = ? LIMIT 1", (email,)
+            ).fetchone()
 
         if row is not None:
             farmer_id = int(row["id"])
@@ -141,7 +145,7 @@ def save_farmer(name: str, phone: str | None = None, email: str | None = None) -
             """,
             (name, phone, email),
         )
-        return int(cur.lastrowid)
+        return _last_insert_id(cur)
 
 
 def save_record(
@@ -190,7 +194,7 @@ def save_record(
                 "notes": record.get("notes"),
             },
         )
-        activity_id = cur.lastrowid
+        activity_id = _last_insert_id(cur)
 
         if record_type == "expense":
             conn.execute(
@@ -309,7 +313,7 @@ def add_processing_job(
             """,
             (file_path, media_type, lang, last_error),
         )
-        return int(cur.lastrowid)
+        return _last_insert_id(cur)
 
 
 def mark_processing_job(job_id: int, status: str, last_error: str | None = None) -> None:
@@ -346,7 +350,7 @@ def save_manual_review(
             """,
             (source_type, source_path, raw_text, model_output, reason),
         )
-        return int(cur.lastrowid)
+        return _last_insert_id(cur)
 
 
 def save_alert(name: str, message: str, severity: str = "info", **metadata) -> int:
@@ -366,12 +370,13 @@ def save_alert(name: str, message: str, severity: str = "info", **metadata) -> i
                 severity,
             ),
         )
-        return int(cur.lastrowid)
+        return _last_insert_id(cur)
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _sha256(file_path: str) -> str:
     h = hashlib.sha256()
@@ -379,6 +384,12 @@ def _sha256(file_path: str) -> str:
         for chunk in iter(lambda: f.read(8192), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _last_insert_id(cursor: sqlite3.Cursor) -> int:
+    if cursor.lastrowid is None:
+        raise RuntimeError("SQLite insert did not return a row id.")
+    return cursor.lastrowid
 
 
 def sha256_file(file_path: str) -> str:
@@ -413,9 +424,7 @@ def _normalize_record(record: dict) -> dict:
 
     if not normalized.get("item"):
         normalized["item"] = (
-            normalized.get("fertilizer")
-            or normalized.get("pesticide")
-            or normalized.get("seed")
+            normalized.get("fertilizer") or normalized.get("pesticide") or normalized.get("seed")
         )
 
     return normalized

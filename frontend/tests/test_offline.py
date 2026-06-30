@@ -58,7 +58,13 @@ def test_alerts_are_computed_offline():
 
 def test_reports_render_offline():
     sample_records = [
-        {"record_type": "expense", "crop": "Cotton", "item": "Urea", "amount": 700, "date": "2026-06-01"},
+        {
+            "record_type": "expense",
+            "crop": "Cotton",
+            "item": "Urea",
+            "amount": 700,
+            "date": "2026-06-01",
+        },
     ]
     fig = expense_breakdown_chart(sample_records)
     assert fig is not None

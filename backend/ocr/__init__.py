@@ -10,4 +10,5 @@ def extract_text(image_path: str) -> str:
 
     return _extract_text(image_path)
 
+
 __all__ = ["extract_text"]

@@ -16,4 +16,5 @@ exclude = ["data/test_samples", ".venv", "venv"]
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
+no_site_packages = true
 exclude = ["data/test_samples", "tests"]

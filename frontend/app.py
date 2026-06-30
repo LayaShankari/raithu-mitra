@@ -265,7 +265,17 @@ TEXT = {
     },
 }
 
-PAGE_IDS = ["login", "register", "home", "assistant", "extractor", "expense_report", "yield_report", "timeline", "manual_entry"]
+PAGE_IDS = [
+    "login",
+    "register",
+    "home",
+    "assistant",
+    "extractor",
+    "expense_report",
+    "yield_report",
+    "timeline",
+    "manual_entry",
+]
 
 
 def _lang() -> str:
@@ -419,7 +429,7 @@ def page_home():
         t("home_subtitle"),
         ["100% Offline", "CPU-only", "Telugu · Hindi · English"],
     )
-    st.write(f"**{t('logged_in_as')}:** { _current_user_name() }")
+    st.write(f"**{t('logged_in_as')}:** {_current_user_name()}")
     records = get_all_records(user_id=_current_user_id())
 
     col1, col2, col3 = st.columns(3)
@@ -453,9 +463,11 @@ def page_add_record():
         t("extractor_subtitle"),
         ["OCR", "Local LLM", "Review", "SQLite"],
     )
-    st.write(f"**{t('logged_in_as')}:** { _current_user_name() }")
+    st.write(f"**{t('logged_in_as')}:** {_current_user_name()}")
 
-    tab_image, tab_pdf, tab_voice = st.tabs([f"📷 {t('photo_tab')}", f"📄 {t('pdf_tab')}", f"🎙️ {t('voice_tab')}"])
+    tab_image, tab_pdf, tab_voice = st.tabs(
+        [f"📷 {t('photo_tab')}", f"📄 {t('pdf_tab')}", f"🎙️ {t('voice_tab')}"]
+    )
 
     with tab_image:
         st.write(t("photo_help"))
@@ -484,8 +496,11 @@ def page_add_record():
         st.write(t("voice_help"))
         lang = st.selectbox(t("speech_language"), ["Telugu (te)", "Hindi (hi)", "English (en)"])
         lang_code = {"Telugu (te)": "te", "Hindi (hi)": "hi", "English (en)": "en"}[lang]
-        audio_file = st.audio_input("Record voice note") if hasattr(st, "audio_input") else \
-            st.file_uploader("Upload audio file", type=["wav", "mp3", "m4a"])
+        audio_file = (
+            st.audio_input("Record voice note")
+            if hasattr(st, "audio_input")
+            else st.file_uploader("Upload audio file", type=["wav", "mp3", "m4a"])
+        )
 
         if audio_file is not None:
             st.audio(audio_file)
@@ -563,7 +578,9 @@ def _render_pending_extraction() -> None:
     if pending.get("success"):
         st.success(t("draft_ready"))
     else:
-        st.error(pending.get("error_message") or "Something went wrong while processing this record.")
+        st.error(
+            pending.get("error_message") or "Something went wrong while processing this record."
+        )
 
     if pending.get("warnings"):
         for warning in pending["warnings"]:
@@ -591,7 +608,9 @@ def _review_extracted_form(prefill: dict, source_file_path: str | None = None) -
     if record is None:
         return
 
-    result = save_reviewed_record(record, source_file_path=source_file_path, user_id=_current_user_id())
+    result = save_reviewed_record(
+        record, source_file_path=source_file_path, user_id=_current_user_id()
+    )
     if result.success:
         st.session_state.pop("pending_extraction", None)
         st.success(t("saved"))
@@ -602,7 +621,9 @@ def _review_extracted_form(prefill: dict, source_file_path: str | None = None) -
             st.warning(warning)
 
 
-def _review_extracted_records_form(records: list[dict], source_file_path: str | None = None) -> None:
+def _review_extracted_records_form(
+    records: list[dict], source_file_path: str | None = None
+) -> None:
     st.markdown(f"### {t('bill_items')}")
     edited = st.data_editor(
         records,
@@ -664,7 +685,15 @@ def _record_form(form_key: str, prefill: dict, submit_label: str) -> dict | None
                 index=record_types.index(record_type_value),
             )
             crop = st.text_input(t("crop"), value=str(prefill.get("crop") or ""))
-            item = st.text_input(t("item"), value=str(prefill.get("item") or prefill.get("fertilizer") or prefill.get("pesticide") or ""))
+            item = st.text_input(
+                t("item"),
+                value=str(
+                    prefill.get("item")
+                    or prefill.get("fertilizer")
+                    or prefill.get("pesticide")
+                    or ""
+                ),
+            )
             amount = st.number_input(
                 t("amount"),
                 min_value=0.0,
@@ -750,15 +779,19 @@ def page_expense_report():
         try:
             pdf_bytes = export_expense_pdf(records, farmer_name=farmer_name)
             st.download_button(
-                "Download Expense Report PDF", data=pdf_bytes,
-                file_name="raithu_mitra_expense_report.pdf", mime="application/pdf",
+                "Download Expense Report PDF",
+                data=pdf_bytes,
+                file_name="raithu_mitra_expense_report.pdf",
+                mime="application/pdf",
             )
         except Exception as exc:
             st.error(f"Couldn't generate PDF: {exc}")
 
 
 def page_yield_report():
-    hero(f"🌱 {t('yield_report')}", "Yield, income, and net profit — crop by crop, season by season.")
+    hero(
+        f"🌱 {t('yield_report')}", "Yield, income, and net profit — crop by crop, season by season."
+    )
     records = get_all_records(user_id=_current_user_id())
 
     st.markdown("### Yield Summary")

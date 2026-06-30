@@ -106,26 +106,55 @@ def identify_product(text: str) -> str | None:
 def format_product_answer(product: dict[str, dict[str, str]], language: str) -> str:
     labels = {
         "en": (
-            "Product Name", "What is it?", "Main Uses", "Suitable Crops",
-            "Best Time to Apply", "Benefits", "Safety Precautions", "Important Notes",
+            "Product Name",
+            "What is it?",
+            "Main Uses",
+            "Suitable Crops",
+            "Best Time to Apply",
+            "Benefits",
+            "Safety Precautions",
+            "Important Notes",
         ),
         "te": (
-            "ఉత్పత్తి పేరు", "ఇది ఏమిటి?", "ప్రధాన ఉపయోగాలు", "అనుకూలమైన పంటలు",
-            "వాడడానికి ఉత్తమ సమయం", "ప్రయోజనాలు", "భద్రతా జాగ్రత్తలు", "ముఖ్యమైన గమనికలు",
+            "ఉత్పత్తి పేరు",
+            "ఇది ఏమిటి?",
+            "ప్రధాన ఉపయోగాలు",
+            "అనుకూలమైన పంటలు",
+            "వాడడానికి ఉత్తమ సమయం",
+            "ప్రయోజనాలు",
+            "భద్రతా జాగ్రత్తలు",
+            "ముఖ్యమైన గమనికలు",
         ),
         "hi": (
-            "उत्पाद का नाम", "यह क्या है?", "मुख्य उपयोग", "उपयुक्त फसलें",
-            "लगाने का सही समय", "लाभ", "सुरक्षा सावधानियां", "महत्वपूर्ण बातें",
+            "उत्पाद का नाम",
+            "यह क्या है?",
+            "मुख्य उपयोग",
+            "उपयुक्त फसलें",
+            "लगाने का सही समय",
+            "लाभ",
+            "सुरक्षा सावधानियां",
+            "महत्वपूर्ण बातें",
         ),
     }[language]
     values = tuple(product[field][language] for field in REQUIRED_PRODUCT_FIELDS)
-    return "\n".join(f"{index}. {label}: {value}" for index, (label, value) in enumerate(zip(labels, values), 1))
+    return "\n".join(
+        f"{index}. {label}: {value}" for index, (label, value) in enumerate(zip(labels, values), 1)
+    )
 
 
 def _looks_like_product_question(text: str, language: str) -> bool:
     lowered = text.lower()
     markers = {
-        "en": ("what is", "uses", "benefits", "fertilizer", "pesticide", "fungicide", "herbicide", "insecticide"),
+        "en": (
+            "what is",
+            "uses",
+            "benefits",
+            "fertilizer",
+            "pesticide",
+            "fungicide",
+            "herbicide",
+            "insecticide",
+        ),
         "te": ("ఏమిటి", "ఉపయోగ", "ప్రయోజన", "ఎరువు", "పురుగుమందు", "శిలీంద్ర", "కలుపు"),
         "hi": ("क्या", "उपयोग", "लाभ", "खाद", "उर्वरक", "कीटनाशक", "फफूंदनाशक", "खरपतवार"),
     }

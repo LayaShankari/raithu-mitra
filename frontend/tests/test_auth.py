@@ -7,7 +7,6 @@ FRONTEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(FRONTEND_ROOT))
 
 
-
 def test_register_and_authenticate_user(tmp_path, monkeypatch):
     user_store = tmp_path / "users.json"
     monkeypatch.setattr(auth, "USER_STORE", user_store)

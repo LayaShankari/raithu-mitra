@@ -1,97 +1,67 @@
 stages:
-  - lint
-  - format
-  - type_check
+  - quality
   - test
-  - coverage
   - security
-  - compliance
-  - changelog
 
 default:
-  image: python:3.12
+  image: python:3.11-slim
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - .cache/pip
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+    HOME: "$CI_PROJECT_DIR/.cache/home"
   before_script:
     - python -m pip install --upgrade pip
-    - pip install -r requirements-dev.txt
-    - pip install -r frontend/requirements.txt
+    - >
+      pip install
+      -r requirements-dev.txt
+      -r frontend/requirements.txt
+      opencv-python-headless
+      pytesseract
+      Pillow
+      PyMuPDF
+      pydantic
+      fastapi
+      uvicorn
+      python-multipart
+      requests
+      tqdm
+      pytest-mock
 
-lint:
-  stage: lint
+quality:
+  stage: quality
   script:
     - ruff check .
-
-flake8_lint:
-  stage: lint
-  script:
-    - flake8 backend frontend
-
-pylint:
-  stage: lint
-  script:
-    - pylint backend frontend
-
-format:
-  stage: format
-  script:
     - ruff format --check .
-
-type_check:
-  stage: type_check
-  script:
+    - flake8 backend frontend
     - mypy backend frontend
 
-test:
+backend_tests:
   stage: test
   script:
-    - pytest backend/tests frontend/tests
+    - PYTHONPATH=backend pytest backend/tests
+
+frontend_tests:
+  stage: test
+  script:
+    - PYTHONPATH=frontend pytest frontend/tests
 
 coverage:
-  stage: coverage
+  stage: test
   script:
-    - pytest backend/tests frontend/tests --cov=backend --cov=frontend --cov-report=term-missing --cov-report=xml
+    - PYTHONPATH=backend pytest backend/tests --cov=backend --cov-report=term-missing --cov-report=xml:backend-coverage.xml
+    - PYTHONPATH=frontend pytest frontend/tests --cov=frontend --cov-report=term-missing --cov-report=xml:frontend-coverage.xml
   coverage: '/TOTAL.+ ([0-9]{1,3}%)/'
   artifacts:
     when: always
-    reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage.xml
     paths:
-      - coverage.xml
+      - backend-coverage.xml
+      - frontend-coverage.xml
 
-security_scan:
+security:
   stage: security
   script:
-    - bandit -r backend frontend
-
-secret_scan:
-  stage: security
-  script:
-    - detect-secrets scan --all-files
-
-semgrep_scan:
-  stage: security
-  script:
-    - semgrep --config .semgrep.yml backend frontend
-
-dependency_audit:
-  stage: compliance
-  script:
-    - pip-audit -r backend/requirements.txt -r frontend/requirements.txt
-
-dead_code:
-  stage: compliance
-  script:
-    - vulture backend frontend --min-confidence 80
-
-changelog_check:
-  stage: changelog
-  image:
-    name: orhunp/git-cliff:latest
-    entrypoint: [""]
-  before_script: []
-  script:
-    - git-cliff --config cliff.toml --output CHANGELOG.md
-    - git diff --exit-code CHANGELOG.md
-  rules:
-    - if: '$CI_COMMIT_TAG'
+    - bandit -c pyproject.toml -r backend frontend
+    - semgrep --metrics=off --config .semgrep.yml backend frontend

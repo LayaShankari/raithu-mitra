@@ -37,15 +37,17 @@ def _timeline_dataframe(records: list[dict], crop: str | None = None) -> pd.Data
         df = df[df["crop"] == crop]
 
     df["label"] = df.apply(
-        lambda r: f"{r['record_type'].title() if r['record_type'] else 'Event'}"
-                  f"{' — ' + str(r['item']) if r.get('item') else ''}",
+        lambda r: (
+            f"{r['record_type'].title() if r['record_type'] else 'Event'}"
+            f"{' — ' + str(r['item']) if r.get('item') else ''}"
+        ),
         axis=1,
     )
     return df.sort_values("date")[["date", "record_type", "crop", "label"]]
 
 
 def available_crops(records: list[dict]) -> list[str]:
-    crops = sorted({r.get("crop") for r in records if r.get("crop")})
+    crops = sorted({str(r.get("crop")) for r in records if r.get("crop")})
     return ["All crops"] + crops
 
 
@@ -59,7 +61,10 @@ def timeline_chart(records: list[dict], crop: str | None = None):
         return style_chart(px.scatter(title="No timeline data yet"))
 
     fig = px.scatter(
-        df, x="date", y="record_type", color="record_type",
+        df,
+        x="date",
+        y="record_type",
+        color="record_type",
         hover_data=["label", "crop"],
         color_discrete_map=ACTIVITY_COLORS,
         title=f"Farm Timeline{' — ' + crop if crop and crop != 'All crops' else ''}",

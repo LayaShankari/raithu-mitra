@@ -36,8 +36,8 @@ def crop_wise_summary(records: list[dict]) -> pd.DataFrame:
     df = _to_dataframe(records)
     if df.empty:
         return df
-    summary = df.groupby("crop", as_index=False)["amount"].sum().sort_values(
-        "amount", ascending=False
+    summary = (
+        df.groupby("crop", as_index=False)["amount"].sum().sort_values("amount", ascending=False)
     )
     summary.columns = ["Crop", "Total Spent (Rs)"]
     return summary
@@ -50,9 +50,12 @@ def expense_breakdown_chart(records: list[dict]):
         fig = px.bar(title="No expense records yet")
         return style_chart(fig)
     fig = px.bar(
-        summary, x="Crop", y="Total Spent (Rs)",
+        summary,
+        x="Crop",
+        y="Total Spent (Rs)",
         title="Crop-wise Expense Breakdown",
-        color="Crop", text="Total Spent (Rs)",
+        color="Crop",
+        text="Total Spent (Rs)",
     )
     fig.update_traces(texttemplate="₹%{text:,.0f}", textposition="outside")
     fig.update_layout(showlegend=False, yaxis_title="Amount (₹)")
@@ -68,8 +71,9 @@ def expense_trend_chart(records: list[dict]):
     df = df.dropna(subset=["date"]).sort_values("date")
     daily = df.groupby([df["date"].dt.date, "crop"], as_index=False)["amount"].sum()
     daily.columns = ["date", "crop", "amount"]
-    fig = px.line(daily, x="date", y="amount", color="crop", markers=True,
-                  title="Expenses Over Time")
+    fig = px.line(
+        daily, x="date", y="amount", color="crop", markers=True, title="Expenses Over Time"
+    )
     fig.update_layout(yaxis_title="Amount (₹)", xaxis_title="Date")
     return style_chart(fig)
 

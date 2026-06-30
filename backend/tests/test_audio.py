@@ -29,6 +29,7 @@ def _make_wav(path: Path, duration_s: float = 1.0, sample_rate: int = 16000) -> 
 # Input validation tests
 # ---------------------------------------------------------------------------
 
+
 class TestValidation:
     def test_missing_file_raises(self):
         from src.audio.transcriber import transcribe
@@ -56,18 +57,19 @@ class TestValidation:
 # Transcription tests (Whisper mocked)
 # ---------------------------------------------------------------------------
 
+
 class MockSegment:
     def __init__(self, text: str):
         self.text = text
 
 
 class TestTranscription:
-    @patch("src.audio.transcriber._DEFAULT_MODEL_PATH", new_callable=lambda: property(lambda self: Path("/fake/model.bin")))
     def test_model_not_found_raises(self, tmp_path):
         from src.audio.transcriber import transcribe
 
         wav = _make_wav(tmp_path / "audio.wav")
-        with patch("src.audio.transcriber.Path.exists", return_value=False):
+        missing_model = tmp_path / "missing-model.bin"
+        with patch("src.audio.transcriber._DEFAULT_MODEL_PATH", missing_model):
             with pytest.raises(FileNotFoundError, match="Whisper model not found"):
                 transcribe(wav, lang="te")
 
@@ -81,8 +83,10 @@ class TestTranscription:
             MockSegment("ఐదు బస్తాలు"),
         ]
 
-        with patch("src.audio.transcriber.Path.exists", return_value=True), \
-             patch("src.audio.transcriber.Model", return_value=mock_model):
+        with (
+            patch("src.audio.transcriber.Path.exists", return_value=True),
+            patch("src.audio.transcriber.Model", return_value=mock_model),
+        ):
             result = transcribe(wav, lang="te")
 
         assert "DAP" in result
@@ -95,8 +99,10 @@ class TestTranscription:
         mock_model = MagicMock()
         mock_model.transcribe.return_value = []
 
-        with patch("src.audio.transcriber.Path.exists", return_value=True), \
-             patch("src.audio.transcriber.Model", return_value=mock_model):
+        with (
+            patch("src.audio.transcriber.Path.exists", return_value=True),
+            patch("src.audio.transcriber.Model", return_value=mock_model),
+        ):
             result = _transcribe_internal(wav, "te")
 
         assert any("No speech" in w for w in result.warnings)

@@ -27,8 +27,8 @@ _TESS_LANG = "tel+hin+eng"
 # Page segmentation mode 6: assume a single uniform block of text
 _TESS_CONFIG = "--psm 6 --oem 1"
 _TESS_CONFIGS = (
-    "--psm 6 --oem 1",   # uniform block, good for normal forms
-    "--psm 4 --oem 1",   # columns/variable text sizes
+    "--psm 6 --oem 1",  # uniform block, good for normal forms
+    "--psm 4 --oem 1",  # columns/variable text sizes
     "--psm 11 --oem 1",  # sparse text, useful for photographed bills
     "--psm 12 --oem 1",  # sparse text with orientation/script detection
 )
@@ -39,7 +39,7 @@ CONFIDENCE_THRESHOLD = 60
 @dataclass
 class OCRResult:
     text: str
-    confidence: float          # Mean word-level confidence (0–100)
+    confidence: float  # Mean word-level confidence (0–100)
     retried: bool = False
     warnings: List[str] = field(default_factory=list)
 
@@ -75,6 +75,7 @@ def extract_text(image_path: str) -> str:
 # Internal implementation
 # ---------------------------------------------------------------------------
 
+
 def _run_ocr(image_path: str, attempt: int = 1) -> OCRResult:
     """
     Run Tesseract on the pre-processed image.
@@ -100,14 +101,15 @@ def _run_ocr(image_path: str, attempt: int = 1) -> OCRResult:
     retried = attempt > 1
 
     if mean_conf < CONFIDENCE_THRESHOLD and attempt == 1:
-        logger.info("[OCR] Low confidence (%.1f), retrying with enhanced pre-processing.", mean_conf)
+        logger.info(
+            "[OCR] Low confidence (%.1f), retrying with enhanced pre-processing.", mean_conf
+        )
         preprocessed = preprocess_image(image_path)
         return _run_ocr(_enhance_for_retry(image_path, preprocessed), attempt=2)
 
     if mean_conf < CONFIDENCE_THRESHOLD:
         warnings.append(
-            f"OCR confidence is low ({mean_conf:.1f}/100). "
-            "Consider re-scanning in better lighting."
+            f"OCR confidence is low ({mean_conf:.1f}/100). Consider re-scanning in better lighting."
         )
 
     if not text:

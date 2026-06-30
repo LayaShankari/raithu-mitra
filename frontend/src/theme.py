@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-PRIMARY = "#2E7D32"       # deep leaf green
+PRIMARY = "#2E7D32"  # deep leaf green
 PRIMARY_DARK = "#1B5E20"
-ACCENT = "#F9A825"        # warm turmeric gold
+ACCENT = "#F9A825"  # warm turmeric gold
 SOIL = "#6D4C2D"
 CREAM = "#FBF7EE"
 CARD_BG = "#FFFFFF"

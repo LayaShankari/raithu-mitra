@@ -23,6 +23,7 @@ def main(db_path: str | None = None) -> None:
     # Allow overriding the DB path before importing store
     if db_path:
         from src.db import store as _store
+
         _store._DEFAULT_DB_PATH = Path(db_path)
 
     from src.db.store import ensure_schema

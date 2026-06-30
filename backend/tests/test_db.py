@@ -14,6 +14,7 @@ import pytest
 def isolated_db(tmp_path, monkeypatch):
     """Redirect all DB operations to a temp directory for each test."""
     import src.db.store as store
+
     monkeypatch.setattr(store, "_DEFAULT_DB_PATH", tmp_path / "test.db")
     yield
 
@@ -22,14 +23,17 @@ def isolated_db(tmp_path, monkeypatch):
 # Schema
 # ---------------------------------------------------------------------------
 
+
 class TestSchema:
     def test_ensure_schema_creates_db_file(self, tmp_path):
         import src.db.store as store
+
         store.ensure_schema()
         assert store._DEFAULT_DB_PATH.exists()
 
     def test_ensure_schema_is_idempotent(self):
         from src.db.store import ensure_schema
+
         ensure_schema()
         ensure_schema()  # Second call must not raise
 
@@ -75,22 +79,26 @@ SOWING_RECORD = {
 class TestSaveRecord:
     def test_save_expense_returns_id(self):
         from src.db.store import save_record
+
         row_id = save_record(EXPENSE_RECORD)
         assert isinstance(row_id, int)
         assert row_id > 0
 
     def test_save_yield_returns_id(self):
         from src.db.store import save_record
+
         row_id = save_record(YIELD_RECORD)
         assert row_id > 0
 
     def test_save_sowing_returns_id(self):
         from src.db.store import save_record
+
         row_id = save_record(SOWING_RECORD)
         assert row_id > 0
 
     def test_multiple_records_get_unique_ids(self):
         from src.db.store import save_record
+
         id1 = save_record(EXPENSE_RECORD)
         id2 = save_record({**EXPENSE_RECORD, "amount": 2000})
         assert id1 != id2
@@ -156,13 +164,16 @@ class TestSaveFarmer:
 # get_all_records
 # ---------------------------------------------------------------------------
 
+
 class TestGetAllRecords:
     def test_empty_db_returns_empty_list(self):
         from src.db.store import get_all_records
+
         assert get_all_records() == []
 
     def test_saved_records_appear_in_results(self):
         from src.db.store import save_record, get_all_records
+
         save_record(EXPENSE_RECORD)
         save_record(YIELD_RECORD)
         records = get_all_records()
@@ -170,6 +181,7 @@ class TestGetAllRecords:
 
     def test_record_fields_present(self):
         from src.db.store import save_record, get_all_records
+
         save_record(EXPENSE_RECORD)
         rec = get_all_records()[0]
         assert "record_type" in rec
@@ -179,6 +191,7 @@ class TestGetAllRecords:
 
     def test_expense_crop_and_amount_correct(self):
         from src.db.store import save_record, get_all_records
+
         save_record(EXPENSE_RECORD)
         rec = get_all_records()[0]
         assert rec["crop"] == "rice"
@@ -186,6 +199,7 @@ class TestGetAllRecords:
 
     def test_records_can_be_filtered_by_user_id(self):
         from src.db.store import save_record, get_all_records
+
         save_record(EXPENSE_RECORD, user_id="user-a")
         save_record({**YIELD_RECORD, "crop": "maize"}, user_id="user-b")
 
@@ -214,6 +228,7 @@ class TestGetAllRecords:
 # SHA-256 deduplication
 # ---------------------------------------------------------------------------
 
+
 class TestDedup:
     def test_duplicate_bill_raises(self, tmp_path):
         from src.db.store import save_record, DuplicateBillError
@@ -239,6 +254,7 @@ class TestDedup:
 
     def test_no_source_file_no_dedup(self):
         from src.db.store import save_record
+
         # Same record saved twice without source file → should not raise
         save_record(EXPENSE_RECORD)
         save_record(EXPENSE_RECORD)

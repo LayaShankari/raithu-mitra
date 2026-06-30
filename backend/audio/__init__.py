@@ -6,4 +6,5 @@ def transcribe(audio_path: str, lang: str = "te") -> str:
 
     return _transcribe(audio_path, lang=lang)
 
+
 __all__ = ["transcribe"]

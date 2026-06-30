@@ -70,12 +70,14 @@ def check_irrigation_gap(records: list[dict], today: date) -> list[Alert]:
         last = max(dates)
         gap = _days_since(last, today)
         if gap >= IRRIGATION_GAP_DAYS:
-            alerts.append(Alert(
-                title=f"Irrigation overdue — {crop}",
-                message=f"No irrigation logged for {crop} in the last {gap} days.",
-                severity="high" if gap >= IRRIGATION_GAP_DAYS * 1.5 else "medium",
-                crop=crop,
-            ))
+            alerts.append(
+                Alert(
+                    title=f"Irrigation overdue — {crop}",
+                    message=f"No irrigation logged for {crop} in the last {gap} days.",
+                    severity="high" if gap >= IRRIGATION_GAP_DAYS * 1.5 else "medium",
+                    crop=crop,
+                )
+            )
     return alerts
 
 
@@ -93,33 +95,39 @@ def check_harvest_window(records: list[dict], today: date) -> list[Alert]:
         days_remaining = expected_days - days_elapsed
 
         if -10 <= days_remaining <= 10:
-            alerts.append(Alert(
-                title=f"Harvest window — {crop}",
-                message=f"{crop} sown on {sow_date} is expected to be ready around now "
-                        f"({abs(days_remaining)} days {'remaining' if days_remaining >= 0 else 'overdue'}).",
-                severity="medium",
-                crop=crop,
-            ))
+            alerts.append(
+                Alert(
+                    title=f"Harvest window — {crop}",
+                    message=f"{crop} sown on {sow_date} is expected to be ready around now "
+                    f"({abs(days_remaining)} days {'remaining' if days_remaining >= 0 else 'overdue'}).",
+                    severity="medium",
+                    crop=crop,
+                )
+            )
     return alerts
 
 
 def check_inactivity(records: list[dict], today: date) -> list[Alert]:
     dates = [d for r in records if (d := _parse_date(r.get("date", "")))]
     if not dates:
-        return [Alert(
-            title="No records yet",
-            message="Start by adding a photo, bill, or voice note of your farm activity.",
-            severity="low",
-        )]
+        return [
+            Alert(
+                title="No records yet",
+                message="Start by adding a photo, bill, or voice note of your farm activity.",
+                severity="low",
+            )
+        ]
 
     last_activity = max(dates)
     gap = _days_since(last_activity, today)
     if gap >= INACTIVITY_DAYS:
-        return [Alert(
-            title="No recent activity",
-            message=f"No new records added in {gap} days. Keep your farm log up to date.",
-            severity="medium",
-        )]
+        return [
+            Alert(
+                title="No recent activity",
+                message=f"No new records added in {gap} days. Keep your farm log up to date.",
+                severity="medium",
+            )
+        ]
     return []
 
 

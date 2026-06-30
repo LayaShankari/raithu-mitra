@@ -7,6 +7,7 @@ local smoke tests and future UI clients. It makes no outbound network calls.
 from __future__ import annotations
 
 import tempfile
+from typing import Annotated
 
 from fastapi import FastAPI, File, Form, UploadFile
 from pydantic import BaseModel
@@ -45,7 +46,7 @@ def ask_assistant(payload: AssistantQuestion) -> dict[str, str]:
 
 
 @app.post("/extract/image")
-async def extract_image(file: UploadFile = File(...)) -> dict:
+async def extract_image(file: Annotated[UploadFile, File()]) -> dict:
     suffix = "." + (file.filename or "upload.png").rsplit(".", 1)[-1]
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(await file.read())
@@ -58,8 +59,8 @@ async def extract_image(file: UploadFile = File(...)) -> dict:
 
 @app.post("/extract/audio")
 async def extract_audio(
-    file: UploadFile = File(...),
-    lang: str = Form(default="te"),
+    file: Annotated[UploadFile, File()],
+    lang: Annotated[str, Form()] = "te",
 ) -> dict:
     suffix = "." + (file.filename or "upload.wav").rsplit(".", 1)[-1]
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:

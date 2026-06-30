@@ -16,6 +16,7 @@ from unittest.mock import patch
 # Preprocessor tests
 # ---------------------------------------------------------------------------
 
+
 class TestPreprocessor:
     def test_grayscale_reduces_channels(self, tmp_path):
         """RGB image should come out as single-channel after preprocessing."""

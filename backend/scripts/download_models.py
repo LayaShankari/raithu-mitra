@@ -21,6 +21,7 @@ import hashlib
 import logging
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 import requests
 from tqdm import tqdm
@@ -31,7 +32,17 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Model registry
 # ---------------------------------------------------------------------------
-MODELS = [
+
+
+class ModelSpec(TypedDict):
+    name: str
+    filename: str
+    subdir: str
+    url: str
+    sha256: str | None
+
+
+MODELS: list[ModelSpec] = [
     {
         "name": "Phi-3 Mini GGUF (Q4_K_M)",
         "filename": "phi-3-mini-4k-instruct.Q4_K_M.gguf",
@@ -46,10 +57,7 @@ MODELS = [
         "name": "Whisper ggml-small (multilingual)",
         "filename": "ggml-small.bin",
         "subdir": "whisper",
-        "url": (
-            "https://huggingface.co/ggerganov/whisper.cpp"
-            "/resolve/main/ggml-small.bin"
-        ),
+        "url": ("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"),
         "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
     },
 ]
@@ -58,6 +66,7 @@ MODELS = [
 # ---------------------------------------------------------------------------
 # Download logic
 # ---------------------------------------------------------------------------
+
 
 def download_file(url: str, dest: Path, expected_sha256: str | None = None) -> None:
     if dest.exists():
@@ -73,9 +82,10 @@ def download_file(url: str, dest: Path, expected_sha256: str | None = None) -> N
     resp.raise_for_status()
 
     total = int(resp.headers.get("content-length", 0))
-    with open(dest, "wb") as f, tqdm(
-        total=total, unit="B", unit_scale=True, desc=dest.name, ncols=80
-    ) as bar:
+    with (
+        open(dest, "wb") as f,
+        tqdm(total=total, unit="B", unit_scale=True, desc=dest.name, ncols=80) as bar,
+    ):
         for chunk in resp.iter_content(chunk_size=1 << 16):
             if chunk:
                 f.write(chunk)

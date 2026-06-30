@@ -6,4 +6,5 @@ def extract_structured(text: str) -> dict:
 
     return _extract_structured(text)
 
+
 __all__ = ["extract_structured"]

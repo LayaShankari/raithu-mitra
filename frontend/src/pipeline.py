@@ -61,10 +61,7 @@ class PipelineResult:
 # ---------------------------------------------------------------------------
 def _mock_ocr_extract_text(image_path: str) -> str:
     logger.warning("OCR runtime not available — using mock OCR output.")
-    return (
-        "Urea 2 bags - Rs 700\n"
-        "Sown: Cotton, 2 acres, 14-06-2026\n"
-    )
+    return "Urea 2 bags - Rs 700\nSown: Cotton, 2 acres, 14-06-2026\n"
 
 
 def _mock_asr_transcribe(audio_path: str, lang: str = "te") -> str:
@@ -75,13 +72,19 @@ def _mock_asr_transcribe(audio_path: str, lang: str = "te") -> str:
 def _mock_llm_extract(text: str) -> dict:
     logger.warning("LLM runtime not available — using rule-based demo extraction.")
     lowered = text.lower()
-    amount_match = re.search(r"(?:rs\.?|₹|rupees?|expense(?:\s+was)?|cost(?:\s+was)?)\s*[:\-]?\s*(\d+(?:\.\d+)?)", lowered)
+    amount_match = re.search(
+        r"(?:rs\.?|₹|rupees?|expense(?:\s+was)?|cost(?:\s+was)?)\s*[:\-]?\s*(\d+(?:\.\d+)?)",
+        lowered,
+    )
     if not amount_match:
         amount_match = re.search(r"\b(\d{2,7})(?:\s*(?:rs|rupees|₹))\b", lowered)
 
     item = _extract_item_from_text(text)
     crop = _extract_crop_from_text(text)
-    quantity_match = re.search(r"\b(\d+(?:\.\d+)?)\s*(kg|kgs|kilogram|kilograms|litre|liter|litres|liters|bag|bags|acre|acres)\b", lowered)
+    quantity_match = re.search(
+        r"\b(\d+(?:\.\d+)?)\s*(kg|kgs|kilogram|kilograms|litre|liter|litres|liters|bag|bags|acre|acres)\b",
+        lowered,
+    )
 
     return {
         "record_type": "expense",
@@ -167,9 +170,18 @@ try:
 except Exception:  # pragma: no cover
     _MOCK_DB: list[dict] = []
 
-    def _db_save_record(record: dict, user_id: str | None = None) -> int:
+    def _db_save_record(
+        record: dict,
+        source_file_path: str | None = None,
+        user_id: str | None = None,
+    ) -> int:
         logger.warning("DB backend not available — using in-memory mock store.")
-        record = {**record, "id": len(_MOCK_DB) + 1, "user_id": user_id}
+        record = {
+            **record,
+            "id": len(_MOCK_DB) + 1,
+            "source_file_path": source_file_path,
+            "user_id": user_id,
+        }
         _MOCK_DB.append(record)
         return record["id"]
 
@@ -178,11 +190,16 @@ except Exception:  # pragma: no cover
             return list(_MOCK_DB)
         return [record for record in _MOCK_DB if record.get("user_id") == user_id]
 
+
 try:
-    from backend import answer_question as _assistant_answer_question  # type: ignore
+    from backend import answer_question as _backend_answer_question  # type: ignore
+
+    _assistant_answer_question: Any = _backend_answer_question
 except Exception:  # pragma: no cover
     try:
-        from backend.src.assistant import answer_question as _assistant_answer_question  # type: ignore
+        from backend.src.assistant import answer_question as _backend_src_answer_question  # type: ignore
+
+        _assistant_answer_question = _backend_src_answer_question
     except Exception:  # pragma: no cover
         _assistant_answer_question = None
 
@@ -203,8 +220,8 @@ def validate_record(record: dict) -> tuple[bool, list[str]]:
         result = _backend_validate(record)
         record.update(result.record)
         warnings.extend(result.warnings)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Backend validation unavailable: %s", exc)
 
     for field_name in REQUIRED_FIELDS:
         if not record.get(field_name):
@@ -237,12 +254,16 @@ def run_image_pipeline(image_path: str) -> PipelineResult:
             extracted.records = saved_records
             extracted.record = saved_records[0] if saved_records else extracted.record
         else:
-            record_id = _save_record(extracted.record or {}, source_file_path=image_path)
+            extracted.record = extracted.record or {}
+            record_id = _save_record(extracted.record, source_file_path=image_path)
             extracted.record["id"] = record_id
     except Exception as exc:
         logger.error("DB stage failed: %s\n%s", exc, traceback.format_exc())
         return PipelineResult(
-            success=False, stage="db", raw_text=extracted.raw_text, record=extracted.record,
+            success=False,
+            stage="db",
+            raw_text=extracted.raw_text,
+            record=extracted.record,
             records=extracted.records,
             error_message="Couldn't save this record. It will be retried automatically.",
         )
@@ -261,7 +282,8 @@ def extract_image_record(image_path: str) -> PipelineResult:
             _save_manual_review("ocr", source_path=image_path, reason=str(exc))
             logger.error("OCR stage failed: %s\n%s", exc, traceback.format_exc())
             return PipelineResult(
-                success=False, stage="ocr",
+                success=False,
+                stage="ocr",
                 error_message="Couldn't read text from this image. Try a clearer photo.",
             )
 
@@ -275,12 +297,16 @@ def run_audio_pipeline(audio_path: str, lang: str = "te") -> PipelineResult:
         return extracted
 
     try:
-        record_id = _save_record(extracted.record or {})
+        extracted.record = extracted.record or {}
+        record_id = _save_record(extracted.record)
         extracted.record["id"] = record_id
     except Exception as exc:
         logger.error("DB stage failed: %s\n%s", exc, traceback.format_exc())
         return PipelineResult(
-            success=False, stage="db", raw_text=extracted.raw_text, record=extracted.record,
+            success=False,
+            stage="db",
+            raw_text=extracted.raw_text,
+            record=extracted.record,
             error_message="Couldn't save this record. It will be retried automatically.",
         )
 
@@ -298,7 +324,8 @@ def extract_audio_record(audio_path: str, lang: str = "te") -> PipelineResult:
             _save_manual_review("asr", source_path=audio_path, reason=str(exc))
             logger.error("ASR stage failed: %s\n%s", exc, traceback.format_exc())
             return PipelineResult(
-                success=False, stage="asr",
+                success=False,
+                stage="asr",
                 error_message=(
                     "Couldn't transcribe this voice note with the local Whisper setup. "
                     "Install/download the Whisper model, or enter the record manually."
@@ -319,12 +346,16 @@ def _run_llm_and_save(raw_text: str, source_file_path: str | None = None) -> Pip
             extracted.records = saved_records
             extracted.record = saved_records[0] if saved_records else extracted.record
         else:
-            record_id = _save_record(extracted.record or {}, source_file_path=source_file_path)
+            extracted.record = extracted.record or {}
+            record_id = _save_record(extracted.record, source_file_path=source_file_path)
             extracted.record["id"] = record_id
     except Exception as exc:
         logger.error("DB stage failed: %s\n%s", exc, traceback.format_exc())
         return PipelineResult(
-            success=False, stage="db", raw_text=raw_text, record=extracted.record,
+            success=False,
+            stage="db",
+            raw_text=raw_text,
+            record=extracted.record,
             records=extracted.records,
             error_message="Couldn't save this record. It will be retried automatically.",
         )
@@ -370,14 +401,19 @@ def extract_structured_record(raw_text: str) -> PipelineResult:
             _save_manual_review("llm", raw_text=raw_text, reason=str(exc))
             logger.error("LLM stage failed: %s\n%s", exc, traceback.format_exc())
             return PipelineResult(
-                success=False, stage="llm", raw_text=raw_text,
+                success=False,
+                stage="llm",
+                raw_text=raw_text,
                 error_message="Couldn't understand the details in this record. You can enter it manually below.",
             )
 
     is_valid, warnings = validate_record(record)
     if not is_valid:
         return PipelineResult(
-            success=False, stage="validation", raw_text=raw_text, record=record,
+            success=False,
+            stage="validation",
+            raw_text=raw_text,
+            record=record,
             warnings=warnings,
             error_message="Some details look incomplete — please review and fill them in.",
         )
@@ -444,11 +480,41 @@ def _looks_like_bill_table(lines: list[str]) -> bool:
     joined = " ".join(lines).lower()
     row_count = sum(1 for line in lines if re.match(r"^\s*\d+\s*[\).:-](?:\s+|$)", line))
     product_count = sum(marker in joined for marker in _known_product_markers())
-    bill_marker = any(marker in joined for marker in ("particular", "particulars", "item", "qty", "rate", "amount", "subtotal", "grand total", "bill no", "invoice", "agro"))
-    return row_count >= 2 and any(
+    bill_marker = any(
         marker in joined
-        for marker in ("particular", "particulars", "item", "qty", "rate", "amount", "subtotal", "grand total", "bill no", "invoice")
-    ) or (bill_marker and product_count >= 1)
+        for marker in (
+            "particular",
+            "particulars",
+            "item",
+            "qty",
+            "rate",
+            "amount",
+            "subtotal",
+            "grand total",
+            "bill no",
+            "invoice",
+            "agro",
+        )
+    )
+    return (
+        row_count >= 2
+        and any(
+            marker in joined
+            for marker in (
+                "particular",
+                "particulars",
+                "item",
+                "qty",
+                "rate",
+                "amount",
+                "subtotal",
+                "grand total",
+                "bill no",
+                "invoice",
+            )
+        )
+        or (bill_marker and product_count >= 1)
+    )
 
 
 def _parse_bill_row(row_lines: list[str], bill_date: str) -> dict | None:
@@ -460,7 +526,7 @@ def _parse_bill_row(row_lines: list[str], bill_date: str) -> dict | None:
 
     amount_text = numbers[-1]
     amount_match = list(re.finditer(r"\d+(?:\.\d+)?", text))[-1]
-    before_amount = text[:amount_match.start()].strip()
+    before_amount = text[: amount_match.start()].strip()
     pack_notes = re.findall(
         r"\(([^)]*\d+\s*(?:kg|kgs|kilogram|kilograms|g|gram|grams|l|litre|liter|litres|liters|ml)[^)]*)\)",
         text,
@@ -473,16 +539,18 @@ def _parse_bill_row(row_lines: list[str], bill_date: str) -> dict | None:
         flags=re.IGNORECASE,
     )
 
-    quantity_matches = list(re.finditer(
-        r"(?P<qty>\d+(?:\.\d+)?)\s*(?P<unit>kg|kgs|kilogram|kilograms|g|gram|grams|bag|bags|litre|liter|litres|liters|l|ml|packet|packets|pkt|pkts)\b",
-        quantity_source,
-        flags=re.IGNORECASE,
-    ))
+    quantity_matches = list(
+        re.finditer(
+            r"(?P<qty>\d+(?:\.\d+)?)\s*(?P<unit>kg|kgs|kilogram|kilograms|g|gram|grams|bag|bags|litre|liter|litres|liters|l|ml|packet|packets|pkt|pkts)\b",
+            quantity_source,
+            flags=re.IGNORECASE,
+        )
+    )
     quantity_match = quantity_matches[-1] if quantity_matches else None
     if not quantity_match:
         return None
 
-    item = quantity_source[:quantity_match.start()].strip(" -,:")
+    item = quantity_source[: quantity_match.start()].strip(" -,:")
     item = re.sub(r"\s+", " ", item)
     item = _move_pack_size_to_notes(item)
     item = _normalize_bill_item_name(item)
@@ -521,11 +589,15 @@ def _recover_agro_product_records(raw_text: str, bill_date: str) -> list[dict]:
     matches = filtered_matches
 
     records: list[dict] = []
-    for index, (start, end, item) in enumerate(matches):
+    for index, (start, _end, item) in enumerate(matches):
         next_start = matches[index + 1][0] if index + 1 < len(matches) else len(text)
         segment = text[start:next_start]
         first_line = segment.splitlines()[0].strip()
-        if first_line and _extract_line_amount(first_line) is not None and _extract_sold_quantity(first_line) is not None:
+        if (
+            first_line
+            and _extract_line_amount(first_line) is not None
+            and _extract_sold_quantity(first_line) is not None
+        ):
             segment = first_line
         record = _record_from_product_segment(item, segment, bill_date)
         if record:
@@ -597,7 +669,9 @@ def _record_from_product_segment(item: str, segment: str, bill_date: str) -> dic
         "quantity": qty,
         "unit": unit,
         "date": bill_date,
-        "notes": f"Pack size: {', '.join(note.strip() for note in pack_notes)}" if pack_notes else None,
+        "notes": f"Pack size: {', '.join(note.strip() for note in pack_notes)}"
+        if pack_notes
+        else None,
     }
 
 
@@ -616,11 +690,13 @@ def _extract_sold_quantity(segment: str) -> tuple[float, str] | None:
         segment,
         flags=re.IGNORECASE,
     )
-    matches = list(re.finditer(
-        r"(?P<qty>\d+(?:\.\d+)?)\s*(?P<unit>kg|kgs|kilogram|kilograms|g|gram|grams|bag|bags|litre|liter|litres|liters|l|ml|packet|packets|pkt|pkts)\b",
-        quantity_source,
-        flags=re.IGNORECASE,
-    ))
+    matches = list(
+        re.finditer(
+            r"(?P<qty>\d+(?:\.\d+)?)\s*(?P<unit>kg|kgs|kilogram|kilograms|g|gram|grams|bag|bags|litre|liter|litres|liters|l|ml|packet|packets|pkt|pkts)\b",
+            quantity_source,
+            flags=re.IGNORECASE,
+        )
+    )
     if not matches:
         return None
     match = matches[-1]
@@ -670,9 +746,7 @@ def _crop_alias_catalog() -> dict[str, list[str]]:
         if not name:
             continue
         aliases = [
-            str(alias).strip().lower()
-            for alias in item.get("aliases", [])
-            if str(alias).strip()
+            str(alias).strip().lower() for alias in item.get("aliases", []) if str(alias).strip()
         ]
         catalog[name] = aliases
     return catalog
@@ -708,7 +782,13 @@ def _product_patterns() -> list[tuple[str, str]]:
         for product in products:
             if _is_seed_variety_code(product):
                 continue
-            pattern = r"\b" + r"\s*[-./:]?\s*".join(re.escape(part) for part in re.split(r"\s+", product.strip())) + r"\b"
+            pattern = (
+                r"\b"
+                + r"\s*[-./:]?\s*".join(
+                    re.escape(part) for part in re.split(r"\s+", product.strip())
+                )
+                + r"\b"
+            )
             patterns.append((product, pattern))
     patterns.extend(
         [
@@ -771,7 +851,12 @@ def _is_richer_bill_record(candidate: dict, current: dict) -> bool:
 
 
 def _move_pack_size_to_notes(item: str) -> str:
-    return re.sub(r"\([^)]*\d+\s*(?:kg|kgs|g|gram|grams|l|litre|liter|ml)[^)]*\)", "", item, flags=re.IGNORECASE).strip()
+    return re.sub(
+        r"\([^)]*\d+\s*(?:kg|kgs|g|gram|grams|l|litre|liter|ml)[^)]*\)",
+        "",
+        item,
+        flags=re.IGNORECASE,
+    ).strip()
 
 
 def _normalize_bill_item_name(item: str) -> str:
@@ -830,8 +915,13 @@ def save_manual_record(record: dict, user_id: str | None = None) -> PipelineResu
     _normalize_record_for_reports(record)
     is_valid, warnings = validate_record(record)
     if not is_valid:
-        return PipelineResult(success=False, stage="validation", record=record,
-                               warnings=warnings, error_message="Please fill in the required fields.")
+        return PipelineResult(
+            success=False,
+            stage="validation",
+            record=record,
+            warnings=warnings,
+            error_message="Please fill in the required fields.",
+        )
     try:
         record_id = _db_save_record(record, user_id=user_id)
         record["id"] = record_id
@@ -850,8 +940,12 @@ def save_manual_record(record: dict, user_id: str | None = None) -> PipelineResu
         return PipelineResult(success=True, record=record, warnings=warnings)
     except Exception as exc:
         logger.error("Manual save failed: %s", exc)
-        return PipelineResult(success=False, stage="db", record=record,
-                               error_message="Couldn't save this record. Please try again.")
+        return PipelineResult(
+            success=False,
+            stage="db",
+            record=record,
+            error_message="Couldn't save this record. Please try again.",
+        )
 
 
 def save_reviewed_record(
@@ -909,8 +1003,12 @@ def save_reviewed_records(
         warnings.extend(f"Item {index}: {warning}" for warning in record_warnings)
 
     try:
-        saved_records = _save_records(validated_records, source_file_path=source_file_path, user_id=user_id)
-        return PipelineResult(success=True, record=saved_records[0], records=saved_records, warnings=warnings)
+        saved_records = _save_records(
+            validated_records, source_file_path=source_file_path, user_id=user_id
+        )
+        return PipelineResult(
+            success=True, record=saved_records[0], records=saved_records, warnings=warnings
+        )
     except Exception as exc:
         logger.error("Reviewed multi-record save failed: %s", exc)
         return PipelineResult(
@@ -939,7 +1037,9 @@ def ask_ai_assistant(question: str) -> str:
         return "RaithuMitra AI could not answer right now. Please try again."
 
 
-def _save_record(record: dict, source_file_path: str | None = None, user_id: str | None = None) -> int:
+def _save_record(
+    record: dict, source_file_path: str | None = None, user_id: str | None = None
+) -> int:
     _normalize_record_for_reports(record)
     if source_file_path and Path(source_file_path).exists():
         try:
@@ -1023,7 +1123,9 @@ def _can_use_audio_demo_fallback(exc: Exception, source_path: str | None = None)
     return False
 
 
-def _save_manual_review(stage: str, reason: str, source_path: str | None = None, raw_text: str | None = None) -> None:
+def _save_manual_review(
+    stage: str, reason: str, source_path: str | None = None, raw_text: str | None = None
+) -> None:
     try:
         from backend.src.db import save_manual_review
 
@@ -1033,5 +1135,5 @@ def _save_manual_review(stage: str, reason: str, source_path: str | None = None,
             raw_text=raw_text,
             reason=reason,
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Manual review save skipped: %s", exc)

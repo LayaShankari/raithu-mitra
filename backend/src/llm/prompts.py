@@ -29,6 +29,7 @@ SCHEMA:
 }
 """
 
+
 def build_user_prompt(raw_text: str) -> str:
     return (
         f"Extract a farming record from the following text and return ONLY valid JSON.\n\n"

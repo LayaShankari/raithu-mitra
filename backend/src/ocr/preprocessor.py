@@ -38,6 +38,7 @@ def preprocess_image(image_path: str) -> np.ndarray:
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 def _to_grayscale(bgr: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
 
