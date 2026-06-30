@@ -20,13 +20,14 @@ from src.theme import style_chart
 
 
 def _to_dataframe(records: list[dict]) -> pd.DataFrame:
-    expense_records = [r for r in records if r.get("record_type") == "expense"]
+    expense_records = [r for r in records if str(r.get("record_type", "")).lower() == "expense"]
     if not expense_records:
         return pd.DataFrame(columns=["date", "crop", "item", "amount"])
     df = pd.DataFrame(expense_records)
-    for col in ["date", "crop", "item", "amount"]:
+    for col in ["date", "crop", "item", "amount", "expense"]:
         if col not in df.columns:
             df[col] = None
+    df["amount"] = df["amount"].where(df["amount"].notna(), df["expense"])
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0.0)
     df["crop"] = df["crop"].fillna("Unknown")
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
@@ -78,6 +79,26 @@ def expense_trend_chart(records: list[dict]):
 def total_expense(records: list[dict]) -> float:
     df = _to_dataframe(records)
     return float(df["amount"].sum()) if not df.empty else 0.0
+
+
+def expense_items_table(records: list[dict]) -> pd.DataFrame:
+    """Return one visible row per saved expense item for the Expense tab."""
+    df = _to_dataframe(records)
+    if df.empty:
+        return pd.DataFrame(columns=["Date", "Crop", "Item", "Amount (Rs)"])
+
+    df = df.sort_values("date", ascending=False)
+    df["date"] = df["date"].dt.date.astype("string").fillna("")
+    df["item"] = df["item"].fillna("Unknown item")
+    table = df.rename(
+        columns={
+            "date": "Date",
+            "crop": "Crop",
+            "item": "Item",
+            "amount": "Amount (Rs)",
+        }
+    )
+    return table[["Date", "Crop", "Item", "Amount (Rs)"]]
 
 
 def export_expense_pdf(records: list[dict], farmer_name: str = "Farmer") -> bytes:
