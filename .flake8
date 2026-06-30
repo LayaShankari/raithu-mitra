@@ -1,0 +1,19 @@
+[flake8]
+max-line-length = 100
+extend-ignore =
+    E203,  # whitespace before ':' — conflicts with Black/Ruff formatting
+    E501,  # line too long — handled by ruff-format / line-length elsewhere
+    W503   # line break before binary operator — PEP8-incompatible old rule
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    build,
+    dist,
+    data/test_samples,
+    backend/models,
+    *.egg-info
+per-file-ignores =
+    __init__.py:F401
+max-complexity = 12
