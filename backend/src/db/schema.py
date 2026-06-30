@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS farmers (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT    NOT NULL,
     phone       TEXT,
+    email       TEXT,
     village     TEXT,
     created_at  TEXT    DEFAULT (DATE('now'))
 );
@@ -45,6 +46,7 @@ CREATE TABLE IF NOT EXISTS crops (
 -- -----------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS activities (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     TEXT,
     crop_id     INTEGER REFERENCES crops(id) ON DELETE SET NULL,
     record_type TEXT    NOT NULL CHECK(record_type IN ('expense','sowing','irrigation','yield','other')),
     item        TEXT,
@@ -71,7 +73,8 @@ CREATE TABLE IF NOT EXISTS expenses (
 
 CREATE INDEX IF NOT EXISTS idx_expenses_crop   ON expenses(crop);
 CREATE INDEX IF NOT EXISTS idx_expenses_date   ON expenses(expense_date);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_expenses_bill_hash ON expenses(bill_hash)
+CREATE INDEX IF NOT EXISTS idx_activities_user_id ON activities(user_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_bill_hash ON expenses(bill_hash)
     WHERE bill_hash IS NOT NULL;
 
 -- -----------------------------------------------------------------------
