@@ -1,0 +1,29 @@
+rules:
+  - id: python-dangerous-eval
+    languages:
+      - python
+    severity: ERROR
+    message: Avoid eval/exec on dynamic input.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: python-subprocess-shell-true
+    languages:
+      - python
+    severity: WARNING
+    message: Avoid subprocess calls with shell=True.
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: python-hardcoded-secret-key
+    languages:
+      - python
+    severity: WARNING
+    message: Avoid hardcoded secret-like values in source code.
+    patterns:
+      - pattern-either:
+          - pattern: $KEY = "$VALUE"
+          - pattern: $KEY = '$VALUE'
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i).*(secret|token|api_key|password).*

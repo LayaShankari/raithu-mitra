@@ -20,6 +20,16 @@ lint:
   script:
     - ruff check .
 
+flake8_lint:
+  stage: lint
+  script:
+    - flake8 backend frontend
+
+pylint:
+  stage: lint
+  script:
+    - pylint backend frontend
+
 format:
   stage: format
   script:
@@ -58,6 +68,11 @@ secret_scan:
   stage: security
   script:
     - detect-secrets scan --all-files
+
+semgrep_scan:
+  stage: security
+  script:
+    - semgrep --config .semgrep.yml backend frontend
 
 dependency_audit:
   stage: compliance
