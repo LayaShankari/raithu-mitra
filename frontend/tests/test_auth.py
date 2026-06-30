@@ -1,11 +1,11 @@
 import sys
+import src.auth as auth  # noqa: E402
+from src.auth import authenticate_user, register_user  # noqa: E402
 from pathlib import Path
 
 FRONTEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(FRONTEND_ROOT))
 
-import src.auth as auth
-from src.auth import authenticate_user, register_user
 
 
 def test_register_and_authenticate_user(tmp_path, monkeypatch):

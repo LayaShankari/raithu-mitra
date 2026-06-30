@@ -4,7 +4,6 @@ import json
 import importlib
 from pathlib import Path
 import sys
-from typing import Any
 
 USER_STORE = Path(__file__).resolve().parents[1] / "users.json"
 USER_STORE.parent.mkdir(parents=True, exist_ok=True)

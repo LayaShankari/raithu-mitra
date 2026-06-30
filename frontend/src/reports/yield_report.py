@@ -9,7 +9,7 @@ from __future__ import annotations
 import pandas as pd
 import plotly.express as px
 
-from src.reports.expense_report import crop_wise_summary, _to_dataframe as _expense_df
+from src.reports.expense_report import crop_wise_summary
 from src.theme import style_chart
 
 

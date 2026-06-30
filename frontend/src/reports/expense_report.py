@@ -9,9 +9,7 @@ using PyMuPDF's drawing API since it's already a project dependency).
 from __future__ import annotations
 
 import io
-from collections import defaultdict
 from datetime import date
-from typing import Optional
 
 import pandas as pd
 import plotly.express as px
