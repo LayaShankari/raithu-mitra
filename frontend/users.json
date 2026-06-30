@@ -8,5 +8,31 @@
     "name": "laya",
     "phone": "6500065000",
     "email": "laya@gmail.com"
+  },
+  {
+    "name": "Daksha",
+    "phone": "9850098500",
+    "email": "daksha@gmail.com"
+  },
+  {
+    "name": "brindha",
+    "phone": "7560075600",
+    "email": "brindha@gmail.com"
+  },
+  {
+    "name": "komraiah",
+    "phone": "9865098650",
+    "email": "komkom@gmail.com"
+  },
+  {
+    "name": "yavaneetha",
+    "phone": "6543265432",
+    "email": "yav@gmail.com"
+  },
+  {
+    "name": "manjula",
+    "phone": "8520085200",
+    "email": "manju@gmail.com",
+    "farmer_id": "7"
   }
 ]
