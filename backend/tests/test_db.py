@@ -97,6 +97,62 @@ class TestSaveRecord:
         id2 = save_record({**EXPENSE_RECORD, "amount": 2000})
         assert id1 != id2
 
+    def test_save_extracted_bill_aliases_as_expense(self):
+        from src.db.store import save_record, get_all_records
+
+        save_record(
+            {
+                "activity": "Fertilizer",
+                "crop": "Cotton",
+                "fertilizer": "Urea",
+                "expense": 700,
+                "date": "2026-06-25",
+            }
+        )
+
+        rec = get_all_records()[0]
+        assert rec["record_type"] == "expense"
+        assert rec["item"] == "Urea"
+        assert rec["amount"] == 700
+
+
+class TestSaveFarmer:
+    def test_save_farmer_stores_name_phone_and_email(self):
+        from src.db.store import save_farmer, _connect
+
+        farmer_id = save_farmer("Laya", "9876543210", "laya@example.com")
+
+        with _connect() as conn:
+            row = conn.execute(
+                "SELECT name, phone, email FROM farmers WHERE id = ?",
+                (farmer_id,),
+            ).fetchone()
+
+        assert dict(row) == {
+            "name": "Laya",
+            "phone": "9876543210",
+            "email": "laya@example.com",
+        }
+
+    def test_save_farmer_updates_existing_phone(self):
+        from src.db.store import save_farmer, _connect
+
+        farmer_id = save_farmer("Old Name", "9876543210", "old@example.com")
+        same_farmer_id = save_farmer("New Name", "9876543210", "new@example.com")
+
+        with _connect() as conn:
+            row = conn.execute(
+                "SELECT name, phone, email FROM farmers WHERE id = ?",
+                (farmer_id,),
+            ).fetchone()
+
+        assert same_farmer_id == farmer_id
+        assert dict(row) == {
+            "name": "New Name",
+            "phone": "9876543210",
+            "email": "new@example.com",
+        }
+
 
 # ---------------------------------------------------------------------------
 # get_all_records
@@ -129,6 +185,31 @@ class TestGetAllRecords:
         rec = get_all_records()[0]
         assert rec["crop"] == "rice"
         assert rec["amount"] == 1500.0
+
+    def test_records_can_be_filtered_by_user_id(self):
+        from src.db.store import save_record, get_all_records
+        save_record(EXPENSE_RECORD, user_id="user-a")
+        save_record({**YIELD_RECORD, "crop": "maize"}, user_id="user-b")
+
+        user_a_records = get_all_records(user_id="user-a")
+        user_b_records = get_all_records(user_id="user-b")
+
+        assert len(user_a_records) == 1
+        assert user_a_records[0]["user_id"] == "user-a"
+        assert user_a_records[0]["crop"] == "rice"
+        assert len(user_b_records) == 1
+        assert user_b_records[0]["user_id"] == "user-b"
+        assert user_b_records[0]["crop"] == "maize"
+
+    def test_yield_income_is_exposed_for_reports(self):
+        from src.db.store import save_record, get_all_records
+
+        save_record(YIELD_RECORD)
+
+        rec = get_all_records()[0]
+        assert rec["record_type"] == "yield"
+        assert rec["amount"] == 48000.0
+        assert rec["income"] == 48000.0
 
 
 # ---------------------------------------------------------------------------
@@ -163,3 +244,14 @@ class TestDedup:
         # Same record saved twice without source file → should not raise
         save_record(EXPENSE_RECORD)
         save_record(EXPENSE_RECORD)
+
+    def test_duplicate_bill_is_scoped_to_user(self, tmp_path):
+        from src.db.store import save_record, DuplicateBillError
+
+        bill = tmp_path / "shared_bill.jpg"
+        bill.write_bytes(b"same bill content")
+
+        save_record(EXPENSE_RECORD, source_file_path=str(bill), user_id="user-a")
+        save_record(EXPENSE_RECORD, source_file_path=str(bill), user_id="user-b")
+        with pytest.raises(DuplicateBillError):
+            save_record(EXPENSE_RECORD, source_file_path=str(bill), user_id="user-a")

@@ -51,15 +51,104 @@ def _connect() -> Generator[sqlite3.Connection, None, None]:
 def ensure_schema() -> None:
     """Create all tables if they don't exist (idempotent)."""
     with _connect() as conn:
-        conn.executescript(DDL)
+        conn.executescript(_ddl_without_migrated_indexes())
+        _migrate_schema(conn)
     logger.info("[DB] Schema initialised at %s", _get_db_path())
+
+
+def _ddl_without_migrated_indexes() -> str:
+    """Avoid creating indexes on columns that older DBs may not have yet."""
+    return DDL.replace(
+        "CREATE INDEX IF NOT EXISTS idx_activities_user_id ON activities(user_id);",
+        "",
+    )
+
+
+def _migrate_schema(conn: sqlite3.Connection) -> None:
+    farmer_columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(farmers)").fetchall()
+    }
+    if "email" not in farmer_columns:
+        conn.execute("ALTER TABLE farmers ADD COLUMN email TEXT")
+
+    activity_columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(activities)").fetchall()
+    }
+    if "user_id" not in activity_columns:
+        conn.execute("ALTER TABLE activities ADD COLUMN user_id TEXT")
+
+    conn.execute("DROP INDEX IF EXISTS idx_expenses_bill_hash")
+    conn.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_expenses_bill_hash ON expenses(bill_hash)
+        WHERE bill_hash IS NOT NULL
+        """
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_activities_user_id ON activities(user_id)")
+    conn.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_farmers_phone_unique
+        ON farmers(phone)
+        WHERE phone IS NOT NULL AND phone != ''
+        """
+    )
+    conn.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_farmers_email_unique
+        ON farmers(email)
+        WHERE email IS NOT NULL AND email != ''
+        """
+    )
 
 
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
-def save_record(record: dict, source_file_path: str | None = None) -> int:
+def save_farmer(name: str, phone: str | None = None, email: str | None = None) -> int:
+    """Create or update a farmer profile from the registration form."""
+    ensure_schema()
+    name = name.strip()
+    phone = (phone or "").strip() or None
+    email = (email or "").strip() or None
+
+    if not name:
+        raise ValueError("Farmer name is required.")
+
+    with _connect() as conn:
+        row = None
+        if phone:
+            row = conn.execute("SELECT id FROM farmers WHERE phone = ? LIMIT 1", (phone,)).fetchone()
+        if row is None and email:
+            row = conn.execute("SELECT id FROM farmers WHERE email = ? LIMIT 1", (email,)).fetchone()
+
+        if row is not None:
+            farmer_id = int(row["id"])
+            conn.execute(
+                """
+                UPDATE farmers
+                SET name = ?, phone = COALESCE(?, phone), email = COALESCE(?, email)
+                WHERE id = ?
+                """,
+                (name, phone, email, farmer_id),
+            )
+            return farmer_id
+
+        cur = conn.execute(
+            """
+            INSERT INTO farmers (name, phone, email)
+            VALUES (?, ?, ?)
+            """,
+            (name, phone, email),
+        )
+        return int(cur.lastrowid)
+
+
+def save_record(
+    record: dict,
+    source_file_path: str | None = None,
+    user_id: str | None = None,
+) -> int:
     """
     Persist a structured farm record.
     Returns the new row id.
@@ -71,14 +160,15 @@ def save_record(record: dict, source_file_path: str | None = None) -> int:
         quantity, unit, date, notes).
     source_file_path : str | None
         If provided, computes SHA-256 hash of the file for bill deduplication.
-        Raises DuplicateBillError if the bill was already saved.
+        Raises DuplicateBillError if the bill was already saved by this user.
     """
     ensure_schema()
+    record = _normalize_record(record)
 
     bill_hash: str | None = None
     if source_file_path:
         bill_hash = _sha256(source_file_path)
-        if _bill_exists(bill_hash):
+        if _bill_exists(bill_hash, user_id=user_id):
             raise DuplicateBillError(f"Bill already saved (hash {bill_hash[:8]}…)")
 
     record_type = record.get("record_type", "expense")
@@ -87,10 +177,11 @@ def save_record(record: dict, source_file_path: str | None = None) -> int:
         # Insert into activities
         cur = conn.execute(
             """
-            INSERT INTO activities (record_type, item, quantity, unit, activity_date, notes)
-            VALUES (:record_type, :item, :quantity, :unit, :date, :notes)
+            INSERT INTO activities (user_id, record_type, item, quantity, unit, activity_date, notes)
+            VALUES (:user_id, :record_type, :item, :quantity, :unit, :date, :notes)
             """,
             {
+                "user_id": user_id,
                 "record_type": record_type,
                 "item": record.get("item"),
                 "quantity": record.get("quantity"),
@@ -139,7 +230,7 @@ def save_record(record: dict, source_file_path: str | None = None) -> int:
         return activity_id
 
 
-def get_all_records() -> List[dict]:
+def get_all_records(user_id: str | None = None) -> List[dict]:
     """
     Return all records as a flat list of dicts — the shape expected by the
     frontend's `src/pipeline.py`.
@@ -147,10 +238,10 @@ def get_all_records() -> List[dict]:
     ensure_schema()
 
     with _connect() as conn:
-        rows = conn.execute(
-            """
+        query = """
             SELECT
                 a.id,
+                a.user_id,
                 a.record_type,
                 a.item,
                 a.quantity,
@@ -158,13 +249,20 @@ def get_all_records() -> List[dict]:
                 a.activity_date  AS date,
                 a.notes,
                 COALESCE(e.crop, y.crop)   AS crop,
-                COALESCE(e.amount, y.total_income, 0) AS amount
+                COALESCE(e.amount, y.total_income, 0) AS amount,
+                y.total_income AS income
             FROM activities a
             LEFT JOIN expenses e ON e.activity_id = a.id
             LEFT JOIN yields   y ON y.activity_id = a.id
+        """
+        params: tuple[str, ...] = ()
+        if user_id is not None:
+            query += " WHERE a.user_id = ?"
+            params = (user_id,)
+        query += """
             ORDER BY a.activity_date DESC
             """
-        ).fetchall()
+        rows = conn.execute(query, params).fetchall()
 
     return [dict(row) for row in rows]
 
@@ -288,11 +386,58 @@ def sha256_file(file_path: str) -> str:
     return _sha256(file_path)
 
 
-def _bill_exists(bill_hash: str) -> bool:
+def _normalize_record(record: dict) -> dict:
+    normalized = dict(record)
+
+    if normalized.get("amount") in (None, ""):
+        for alias in ("expense", "income", "total_income"):
+            if normalized.get(alias) not in (None, ""):
+                normalized["amount"] = normalized.get(alias)
+                break
+
+    record_type = str(normalized.get("record_type") or "").strip().lower()
+    activity = str(normalized.get("activity") or "").strip().lower()
+    expense_activities = {"fertilizer", "pesticide", "seed", "spray", "expense"}
+    yield_activities = {"harvest", "yield", "sale"}
+
+    if not record_type:
+        if activity in expense_activities or normalized.get("expense") not in (None, ""):
+            record_type = "expense"
+        elif activity in yield_activities or normalized.get("income") not in (None, ""):
+            record_type = "yield"
+    if record_type in {"fertilizer", "pesticide", "seed", "spray"}:
+        record_type = "expense"
+    if record_type in {"harvest", "sale"}:
+        record_type = "yield"
+    normalized["record_type"] = record_type or "expense"
+
+    if not normalized.get("item"):
+        normalized["item"] = (
+            normalized.get("fertilizer")
+            or normalized.get("pesticide")
+            or normalized.get("seed")
+        )
+
+    return normalized
+
+
+def _bill_exists(bill_hash: str, user_id: str | None = None) -> bool:
     with _connect() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM expenses WHERE bill_hash = ? LIMIT 1", (bill_hash,)
-        ).fetchone()
+        if user_id is None:
+            row = conn.execute(
+                "SELECT 1 FROM expenses WHERE bill_hash = ? LIMIT 1", (bill_hash,)
+            ).fetchone()
+        else:
+            row = conn.execute(
+                """
+                SELECT 1
+                FROM expenses e
+                JOIN activities a ON a.id = e.activity_id
+                WHERE e.bill_hash = ? AND a.user_id = ?
+                LIMIT 1
+                """,
+                (bill_hash, user_id),
+            ).fetchone()
     return row is not None
 
 
