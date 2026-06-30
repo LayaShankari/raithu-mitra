@@ -39,6 +39,7 @@ backend/models/
 # Build
 build/
 dist/
+gitlab-runner
 
 # Pytest
 .pytest_cache/

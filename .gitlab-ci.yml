@@ -3,15 +3,16 @@ stages:
   - test
   - security
 
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  HOME: "$CI_PROJECT_DIR/.cache/home"
+
 default:
   image: python:3.11-slim
   cache:
     key: "$CI_COMMIT_REF_SLUG"
     paths:
       - .cache/pip
-  variables:
-    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-    HOME: "$CI_PROJECT_DIR/.cache/home"
   before_script:
     - python -m pip install --upgrade pip
     - >
