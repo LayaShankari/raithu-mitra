@@ -101,6 +101,7 @@ def _run_ocr(image_path: str, attempt: int = 1) -> OCRResult:
 
     if mean_conf < CONFIDENCE_THRESHOLD and attempt == 1:
         logger.info("[OCR] Low confidence (%.1f), retrying with enhanced pre-processing.", mean_conf)
+        preprocessed = preprocess_image(image_path)
         return _run_ocr(_enhance_for_retry(image_path, preprocessed), attempt=2)
 
     if mean_conf < CONFIDENCE_THRESHOLD:
@@ -281,7 +282,8 @@ def _enhance_for_retry(original_path: str, preprocessed: np.ndarray) -> str:
     Save a contrast-enhanced version to a temp file and return its path.
     Used for the retry queue when initial confidence is too low.
     """
-    import cv2, tempfile
+    import cv2
+    import tempfile
 
     # CLAHE (Contrast Limited Adaptive Histogram Equalization) for retry
     clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
