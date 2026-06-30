@@ -21,17 +21,21 @@ Expected backend package layout (built by the backend teammate):
 from __future__ import annotations
 
 import logging
+import json
 from pathlib import Path
 import re
 import sys
 import traceback
 from dataclasses import dataclass, field
 from datetime import date
+from functools import lru_cache
 from typing import Any, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+AGRI_PRODUCTS_PATH = PROJECT_ROOT / "data" / "agri_products.json"
+CROP_LIST_PATH = PROJECT_ROOT / "data" / "crop_list_telangana.json"
 
 logger = logging.getLogger("raithu_mitra.pipeline")
 logging.basicConfig(level=logging.INFO)
@@ -45,6 +49,7 @@ class PipelineError(Exception):
 class PipelineResult:
     success: bool
     record: Optional[dict] = None
+    records: Optional[list[dict]] = None
     raw_text: Optional[str] = None
     stage: Optional[str] = None
     error_message: Optional[str] = None
@@ -120,8 +125,8 @@ def _extract_item_from_text(text: str) -> str | None:
 
 def _extract_crop_from_text(text: str) -> str | None:
     lowered = text.lower()
-    for crop in ["cotton", "rice", "maize", "chilli", "chili", "tomato", "onion", "turmeric", "groundnut"]:
-        if crop in lowered:
+    for crop, aliases in _crop_alias_catalog().items():
+        if crop in lowered or any(alias in lowered for alias in aliases):
             return crop.title()
     return None
 
@@ -132,6 +137,8 @@ def _normalize_unit(unit: str) -> str:
         return "kg"
     if unit in {"liter", "litres", "liters"}:
         return "litre"
+    if unit in {"g", "gram", "grams"}:
+        return "g"
     if unit == "bags":
         return "bag"
     if unit == "acres":
@@ -160,14 +167,16 @@ try:
 except Exception:  # pragma: no cover
     _MOCK_DB: list[dict] = []
 
-    def _db_save_record(record: dict) -> int:
+    def _db_save_record(record: dict, user_id: str | None = None) -> int:
         logger.warning("DB backend not available — using in-memory mock store.")
-        record = {**record, "id": len(_MOCK_DB) + 1}
+        record = {**record, "id": len(_MOCK_DB) + 1, "user_id": user_id}
         _MOCK_DB.append(record)
         return record["id"]
 
-    def _db_get_all_records() -> list[dict]:
-        return list(_MOCK_DB)
+    def _db_get_all_records(user_id: str | None = None) -> list[dict]:
+        if user_id is None:
+            return list(_MOCK_DB)
+        return [record for record in _MOCK_DB if record.get("user_id") == user_id]
 
 try:
     from backend import answer_question as _assistant_answer_question  # type: ignore
@@ -186,6 +195,7 @@ REQUIRED_FIELDS = ["record_type", "date"]
 
 def validate_record(record: dict) -> tuple[bool, list[str]]:
     """Basic sanity validation. Returns (is_valid, warnings)."""
+    _normalize_record_for_reports(record)
     warnings = []
     try:
         from backend.src.validation import validate_record as _backend_validate
@@ -222,12 +232,18 @@ def run_image_pipeline(image_path: str) -> PipelineResult:
         return extracted
 
     try:
-        record_id = _save_record(extracted.record or {}, source_file_path=image_path)
-        extracted.record["id"] = record_id
+        if extracted.records:
+            saved_records = _save_records(extracted.records, source_file_path=image_path)
+            extracted.records = saved_records
+            extracted.record = saved_records[0] if saved_records else extracted.record
+        else:
+            record_id = _save_record(extracted.record or {}, source_file_path=image_path)
+            extracted.record["id"] = record_id
     except Exception as exc:
         logger.error("DB stage failed: %s\n%s", exc, traceback.format_exc())
         return PipelineResult(
             success=False, stage="db", raw_text=extracted.raw_text, record=extracted.record,
+            records=extracted.records,
             error_message="Couldn't save this record. It will be retried automatically.",
         )
 
@@ -259,7 +275,7 @@ def run_audio_pipeline(audio_path: str, lang: str = "te") -> PipelineResult:
         return extracted
 
     try:
-        record_id = _db_save_record(extracted.record or {})
+        record_id = _save_record(extracted.record or {})
         extracted.record["id"] = record_id
     except Exception as exc:
         logger.error("DB stage failed: %s\n%s", exc, traceback.format_exc())
@@ -298,12 +314,18 @@ def _run_llm_and_save(raw_text: str, source_file_path: str | None = None) -> Pip
         return extracted
 
     try:
-        record_id = _save_record(extracted.record or {}, source_file_path=source_file_path)
-        extracted.record["id"] = record_id
+        if extracted.records:
+            saved_records = _save_records(extracted.records, source_file_path=source_file_path)
+            extracted.records = saved_records
+            extracted.record = saved_records[0] if saved_records else extracted.record
+        else:
+            record_id = _save_record(extracted.record or {}, source_file_path=source_file_path)
+            extracted.record["id"] = record_id
     except Exception as exc:
         logger.error("DB stage failed: %s\n%s", exc, traceback.format_exc())
         return PipelineResult(
             success=False, stage="db", raw_text=raw_text, record=extracted.record,
+            records=extracted.records,
             error_message="Couldn't save this record. It will be retried automatically.",
         )
 
@@ -312,6 +334,33 @@ def _run_llm_and_save(raw_text: str, source_file_path: str | None = None) -> Pip
 
 def extract_structured_record(raw_text: str) -> PipelineResult:
     """LLM extraction + validation only. The caller decides when to save."""
+    bill_records = _extract_bill_line_records(raw_text)
+    if len(bill_records) >= 2:
+        validated_records: list[dict] = []
+        warnings: list[str] = []
+        for index, bill_record in enumerate(bill_records, start=1):
+            is_valid, record_warnings = validate_record(bill_record)
+            if not is_valid:
+                return PipelineResult(
+                    success=False,
+                    stage="validation",
+                    raw_text=raw_text,
+                    record=bill_record,
+                    records=bill_records,
+                    warnings=record_warnings,
+                    error_message=f"Bill item {index} has incomplete details. Please review it manually.",
+                )
+            validated_records.append(bill_record)
+            warnings.extend(f"Item {index}: {warning}" for warning in record_warnings)
+
+        return PipelineResult(
+            success=True,
+            record=validated_records[0],
+            records=validated_records,
+            raw_text=raw_text,
+            warnings=warnings,
+        )
+
     try:
         record = _llm_extract(raw_text)
     except Exception as exc:
@@ -336,22 +385,466 @@ def extract_structured_record(raw_text: str) -> PipelineResult:
     return PipelineResult(success=True, record=record, raw_text=raw_text, warnings=warnings)
 
 
-def get_all_records() -> list[dict]:
+def _extract_bill_line_records(raw_text: str) -> list[dict]:
+    """Parse table-style agro bills into one expense record per line item."""
+    lines = [_clean_ocr_line(line) for line in raw_text.splitlines()]
+    lines = [line for line in lines if line]
+    if not _looks_like_bill_table(lines):
+        return []
+
+    bill_date = _extract_bill_date(" ".join(lines)) or str(date.today())
+    rows: list[list[str]] = []
+    current: list[str] = []
+    stop_markers = (
+        "sub total",
+        "subtotal",
+        "grand total",
+        "transport",
+        "cgst",
+        "sgst",
+        "paid",
+        "balance",
+        "payment mode",
+        "upi",
+        "thank",
+    )
+
+    for line in lines:
+        lowered = line.lower()
+        if any(marker in lowered for marker in stop_markers):
+            if current:
+                rows.append(current)
+                current = []
+            continue
+
+        if re.match(r"^\s*\d+\s*[\).:-](?:\s+|$)", line):
+            if current:
+                rows.append(current)
+            current = [line]
+        elif current:
+            current.append(line)
+
+    if current:
+        rows.append(current)
+
+    records = [record for record in (_parse_bill_row(row, bill_date) for row in rows) if record]
+    if len(records) >= 2:
+        return records
+
+    generic_records = _recover_generic_bill_line_records(lines, bill_date)
+    recovered_records = _recover_agro_product_records("\n".join(lines), bill_date)
+    combined_records = _merge_bill_records(recovered_records, generic_records)
+    if len(combined_records) >= 2:
+        return combined_records
+
+    return generic_records if len(generic_records) >= 2 else records
+
+
+def _looks_like_bill_table(lines: list[str]) -> bool:
+    joined = " ".join(lines).lower()
+    row_count = sum(1 for line in lines if re.match(r"^\s*\d+\s*[\).:-](?:\s+|$)", line))
+    product_count = sum(marker in joined for marker in _known_product_markers())
+    bill_marker = any(marker in joined for marker in ("particular", "particulars", "item", "qty", "rate", "amount", "subtotal", "grand total", "bill no", "invoice", "agro"))
+    return row_count >= 2 and any(
+        marker in joined
+        for marker in ("particular", "particulars", "item", "qty", "rate", "amount", "subtotal", "grand total", "bill no", "invoice")
+    ) or (bill_marker and product_count >= 1)
+
+
+def _parse_bill_row(row_lines: list[str], bill_date: str) -> dict | None:
+    text = " ".join(row_lines)
+    text = re.sub(r"^\s*\d+\s*[\).:-]\s*", "", text).strip()
+    numbers = re.findall(r"\d+(?:\.\d+)?", text)
+    if len(numbers) < 2:
+        return None
+
+    amount_text = numbers[-1]
+    amount_match = list(re.finditer(r"\d+(?:\.\d+)?", text))[-1]
+    before_amount = text[:amount_match.start()].strip()
+    pack_notes = re.findall(
+        r"\(([^)]*\d+\s*(?:kg|kgs|kilogram|kilograms|g|gram|grams|l|litre|liter|litres|liters|ml)[^)]*)\)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    quantity_source = re.sub(
+        r"\([^)]*\d+\s*(?:kg|kgs|kilogram|kilograms|g|gram|grams|l|litre|liter|litres|liters|ml)[^)]*\)",
+        " ",
+        before_amount,
+        flags=re.IGNORECASE,
+    )
+
+    quantity_matches = list(re.finditer(
+        r"(?P<qty>\d+(?:\.\d+)?)\s*(?P<unit>kg|kgs|kilogram|kilograms|g|gram|grams|bag|bags|litre|liter|litres|liters|l|ml|packet|packets|pkt|pkts)\b",
+        quantity_source,
+        flags=re.IGNORECASE,
+    ))
+    quantity_match = quantity_matches[-1] if quantity_matches else None
+    if not quantity_match:
+        return None
+
+    item = quantity_source[:quantity_match.start()].strip(" -,:")
+    item = re.sub(r"\s+", " ", item)
+    item = _move_pack_size_to_notes(item)
+    item = _normalize_bill_item_name(item)
+    notes = f"Pack size: {', '.join(note.strip() for note in pack_notes)}" if pack_notes else None
+
+    return {
+        "record_type": "expense",
+        "crop": _infer_crop_from_item(item),
+        "item": item or None,
+        "amount": float(amount_text),
+        "quantity": float(quantity_match.group("qty")),
+        "unit": _normalize_unit(quantity_match.group("unit")),
+        "date": bill_date,
+        "notes": notes,
+    }
+
+
+def _recover_agro_product_records(raw_text: str, bill_date: str) -> list[dict]:
+    """Recover line items when OCR sees product text but loses row boundaries."""
+    text = _normalize_ocr_product_words(raw_text)
+    product_patterns = _product_patterns()
+    matches: list[tuple[int, int, str]] = []
+    for item, pattern in product_patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE | re.DOTALL)
+        if match:
+            matches.append((match.start(), match.end(), item))
+
+    matches.sort(key=lambda match: (match[0], -(match[1] - match[0])))
+    filtered_matches: list[tuple[int, int, str]] = []
+    last_end = -1
+    for start, end, item in matches:
+        if start < last_end:
+            continue
+        filtered_matches.append((start, end, item))
+        last_end = end
+    matches = filtered_matches
+
+    records: list[dict] = []
+    for index, (start, end, item) in enumerate(matches):
+        next_start = matches[index + 1][0] if index + 1 < len(matches) else len(text)
+        segment = text[start:next_start]
+        first_line = segment.splitlines()[0].strip()
+        if first_line and _extract_line_amount(first_line) is not None and _extract_sold_quantity(first_line) is not None:
+            segment = first_line
+        record = _record_from_product_segment(item, segment, bill_date)
+        if record:
+            record["_source_index"] = text[:start].count("\n")
+            records.append(record)
+
+    return records
+
+
+def _recover_generic_bill_line_records(lines: list[str], bill_date: str) -> list[dict]:
+    """Extract item rows from bills even when product names are unknown."""
+    records: list[dict] = []
+    skip_markers = (
+        "bill no",
+        "invoice",
+        "date",
+        "particular",
+        "item",
+        "qty",
+        "rate",
+        "amount",
+        "subtotal",
+        "sub total",
+        "grand total",
+        "total",
+        "cgst",
+        "sgst",
+        "igst",
+        "paid",
+        "balance",
+        "payment",
+        "upi",
+        "thank",
+    )
+    for index, line in enumerate(lines):
+        lowered = line.lower()
+        if any(marker in lowered for marker in skip_markers):
+            continue
+        record = _parse_bill_row([line], bill_date)
+        if record and record.get("item"):
+            record["_source_index"] = index
+            records.append(record)
+    return records
+
+
+def _record_from_product_segment(item: str, segment: str, bill_date: str) -> dict | None:
+    segment = re.split(
+        r"\b(?:sub\s*total|subtotal|grand\s*total|transport|cgst|sgst|paid|balance|payment|upi)\b",
+        segment,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )[0]
+    amount = _extract_line_amount(segment)
+    quantity_match = _extract_sold_quantity(segment)
+    if amount is None or quantity_match is None:
+        return None
+
+    qty, unit = quantity_match
+    pack_notes = re.findall(
+        r"\(([^)]*\d+\s*(?:kg|kgs|kilogram|kilograms|g|gram|grams|l|litre|liter|litres|liters|ml)[^)]*)\)",
+        segment,
+        flags=re.IGNORECASE,
+    )
+    return {
+        "record_type": "expense",
+        "crop": _infer_crop_from_item(item),
+        "item": item,
+        "amount": amount,
+        "quantity": qty,
+        "unit": unit,
+        "date": bill_date,
+        "notes": f"Pack size: {', '.join(note.strip() for note in pack_notes)}" if pack_notes else None,
+    }
+
+
+def _extract_line_amount(segment: str) -> float | None:
+    numbers = [float(match.group()) for match in re.finditer(r"\d+(?:\.\d+)?", segment)]
+    plausible = [number for number in numbers if 10 <= number <= 100000]
+    if not plausible:
+        return None
+    return plausible[-1]
+
+
+def _extract_sold_quantity(segment: str) -> tuple[float, str] | None:
+    quantity_source = re.sub(
+        r"\([^)]*\d+\s*(?:kg|kgs|kilogram|kilograms|g|gram|grams|l|litre|liter|litres|liters|ml)[^)]*\)",
+        " ",
+        segment,
+        flags=re.IGNORECASE,
+    )
+    matches = list(re.finditer(
+        r"(?P<qty>\d+(?:\.\d+)?)\s*(?P<unit>kg|kgs|kilogram|kilograms|g|gram|grams|bag|bags|litre|liter|litres|liters|l|ml|packet|packets|pkt|pkts)\b",
+        quantity_source,
+        flags=re.IGNORECASE,
+    ))
+    if not matches:
+        return None
+    match = matches[-1]
+    return float(match.group("qty")), _normalize_unit(match.group("unit"))
+
+
+@lru_cache(maxsize=1)
+def _agri_product_catalog() -> dict[str, list[str]]:
+    try:
+        data = json.loads(AGRI_PRODUCTS_PATH.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        data = {}
+
+    defaults = {
+        "fertilizers": ["Urea", "DAP", "MOP", "NPK", "Zinc Sulphate"],
+        "pesticides": ["Neem Oil", "Mancozeb", "Emamectin Benzoate"],
+        "seeds": ["Paddy Seed", "Cotton Seed", "Maize Seed"],
+    }
+    catalog: dict[str, list[str]] = {}
+    for group, fallback in defaults.items():
+        values = data.get(group, fallback)
+        catalog[group] = [str(value).strip() for value in values if str(value).strip()]
+    return catalog
+
+
+@lru_cache(maxsize=1)
+def _crop_alias_catalog() -> dict[str, list[str]]:
+    try:
+        data = json.loads(CROP_LIST_PATH.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        data = {}
+
+    fallback = [
+        {"name": "cotton", "aliases": ["kapas", "patti"]},
+        {"name": "rice", "aliases": ["paddy", "vari"]},
+        {"name": "maize", "aliases": ["corn"]},
+        {"name": "chilli", "aliases": ["chili", "mirchi"]},
+        {"name": "tomato", "aliases": []},
+        {"name": "onion", "aliases": []},
+        {"name": "turmeric", "aliases": []},
+        {"name": "groundnut", "aliases": ["peanut"]},
+    ]
+    crops = data.get("crops", fallback)
+    catalog: dict[str, list[str]] = {}
+    for item in crops:
+        name = str(item.get("name", "")).strip().lower()
+        if not name:
+            continue
+        aliases = [
+            str(alias).strip().lower()
+            for alias in item.get("aliases", [])
+            if str(alias).strip()
+        ]
+        catalog[name] = aliases
+    return catalog
+
+
+def _known_product_markers() -> tuple[str, ...]:
+    markers = {
+        "paddy",
+        "rice",
+        "seed",
+        "fertilizer",
+        "fertiliser",
+        "pesticide",
+        "insecticide",
+        "fungicide",
+        "herbicide",
+        "sulphate",
+        "sulfate",
+    }
+    for products in _agri_product_catalog().values():
+        for product in products:
+            normalized = product.lower()
+            markers.add(normalized)
+            markers.update(part for part in re.split(r"[^a-z0-9]+", normalized) if len(part) >= 3)
+    return tuple(sorted(markers, key=len, reverse=True))
+
+
+def _product_patterns() -> list[tuple[str, str]]:
+    patterns: list[tuple[str, str]] = [
+        ("Paddy (Rice) Seed MTU 1010", r"\bpaddy\b.*?\b(?:rice|seed|mtu)\b"),
+    ]
+    for products in _agri_product_catalog().values():
+        for product in products:
+            if _is_seed_variety_code(product):
+                continue
+            pattern = r"\b" + r"\s*[-./:]?\s*".join(re.escape(part) for part in re.split(r"\s+", product.strip())) + r"\b"
+            patterns.append((product, pattern))
+    patterns.extend(
+        [
+            ("DAP", r"\bd\s*\.?\s*a\s*\.?\s*p\b|\bdap\b"),
+            ("MOP", r"\bm\s*\.?\s*o\s*\.?\s*p\b|\bmop\b|\bmuriate\s+of\s+potash\b"),
+        ]
+    )
+    return patterns
+
+
+def _is_seed_variety_code(product: str) -> bool:
+    normalized = product.strip()
+    return bool(re.match(r"^[A-Z]{2,}\s*\d{2,}$", normalized))
+
+
+def _normalize_ocr_product_words(text: str) -> str:
+    text = re.sub(r"\b0AP\b", "DAP", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bD\s+A\s+P\b", "DAP", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bM\s+O\s+P\b", "MOP", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bN\s*P\s*K\b", "NPK", text, flags=re.IGNORECASE)
+    return text
+
+
+def _merge_bill_records(primary: list[dict], secondary: list[dict]) -> list[dict]:
+    merged = list(primary)
+    for record in secondary:
+        signature = _bill_record_signature(record)
+        existing_index = next(
+            (
+                index
+                for index, existing in enumerate(merged)
+                if _bill_record_signature(existing) == signature
+            ),
+            None,
+        )
+        if existing_index is None:
+            merged.append(record)
+        elif _is_richer_bill_record(record, merged[existing_index]):
+            merged[existing_index] = record
+    sorted_records = sorted(merged, key=lambda record: record.get("_source_index", 0))
+    for record in sorted_records:
+        record.pop("_source_index", None)
+    return sorted_records
+
+
+def _bill_record_signature(record: dict) -> tuple[Any, ...]:
+    return (
+        round(float(record.get("amount") or 0), 2),
+        round(float(record.get("quantity") or 0), 3),
+        str(record.get("unit") or "").lower(),
+    )
+
+
+def _is_richer_bill_record(candidate: dict, current: dict) -> bool:
+    candidate_item = str(candidate.get("item") or "")
+    current_item = str(current.get("item") or "")
+    if len(candidate_item) != len(current_item):
+        return len(candidate_item) > len(current_item)
+    return bool(candidate.get("notes")) and not bool(current.get("notes"))
+
+
+def _move_pack_size_to_notes(item: str) -> str:
+    return re.sub(r"\([^)]*\d+\s*(?:kg|kgs|g|gram|grams|l|litre|liter|ml)[^)]*\)", "", item, flags=re.IGNORECASE).strip()
+
+
+def _normalize_bill_item_name(item: str) -> str:
+    normalized = re.sub(r"\s+", " ", item).strip()
+    lowered = normalized.lower()
+    if lowered == "mop muriate of potash":
+        return "MOP (Muriate of Potash)"
+    if lowered == "paddy rice seed mtu 1010":
+        return "Paddy (Rice) Seed MTU 1010"
+    return normalized
+
+
+def _infer_crop_from_item(item: str) -> str | None:
+    lowered = item.lower()
+    for crop, aliases in _crop_alias_catalog().items():
+        if crop in lowered or any(alias in lowered for alias in aliases):
+            return crop
+    return None
+
+
+def _extract_bill_date(text: str) -> str | None:
+    match = re.search(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b", text)
+    if not match:
+        return None
+    day, month, year = match.groups()
+    if len(year) == 2:
+        year = f"20{year}"
+    try:
+        return date(int(year), int(month), int(day)).isoformat()
+    except ValueError:
+        return None
+
+
+def _clean_ocr_line(line: str) -> str:
+    line = line.replace("|", " ")
+    line = re.sub(r"\s+", " ", line)
+    return line.strip()
+
+
+def get_all_records(user_id: str | None = None) -> list[dict]:
     """Fetch all saved records for reports/dashboards."""
     try:
+        return _db_get_all_records(user_id=user_id)
+    except TypeError:
+        if user_id is not None:
+            logger.warning("DB backend does not support user-scoped records yet.")
+            return []
         return _db_get_all_records()
     except Exception as exc:
         logger.error("Failed to fetch records: %s", exc)
         return []
 
 
-def save_manual_record(record: dict) -> PipelineResult:
+def save_manual_record(record: dict, user_id: str | None = None) -> PipelineResult:
     """Save a record that the farmer entered/corrected manually."""
+    _normalize_record_for_reports(record)
     is_valid, warnings = validate_record(record)
     if not is_valid:
         return PipelineResult(success=False, stage="validation", record=record,
                                warnings=warnings, error_message="Please fill in the required fields.")
     try:
+        record_id = _db_save_record(record, user_id=user_id)
+        record["id"] = record_id
+        return PipelineResult(success=True, record=record, warnings=warnings)
+    except TypeError:
+        if user_id is not None:
+            return PipelineResult(
+                success=False,
+                stage="db",
+                record=record,
+                warnings=warnings,
+                error_message="This database backend cannot save account-specific records yet.",
+            )
         record_id = _db_save_record(record)
         record["id"] = record_id
         return PipelineResult(success=True, record=record, warnings=warnings)
@@ -361,8 +854,13 @@ def save_manual_record(record: dict) -> PipelineResult:
                                error_message="Couldn't save this record. Please try again.")
 
 
-def save_reviewed_record(record: dict, source_file_path: str | None = None) -> PipelineResult:
+def save_reviewed_record(
+    record: dict,
+    source_file_path: str | None = None,
+    user_id: str | None = None,
+) -> PipelineResult:
     """Save a reviewed AI-extracted record after the user confirms it."""
+    _normalize_record_for_reports(record)
     is_valid, warnings = validate_record(record)
     if not is_valid:
         return PipelineResult(
@@ -373,7 +871,7 @@ def save_reviewed_record(record: dict, source_file_path: str | None = None) -> P
             error_message="Please review the highlighted fields before saving.",
         )
     try:
-        record_id = _save_record(record, source_file_path=source_file_path)
+        record_id = _save_record(record, source_file_path=source_file_path, user_id=user_id)
         record["id"] = record_id
         return PipelineResult(success=True, record=record, warnings=warnings)
     except Exception as exc:
@@ -384,6 +882,43 @@ def save_reviewed_record(record: dict, source_file_path: str | None = None) -> P
             record=record,
             warnings=warnings,
             error_message="Couldn't save this record. Please try again.",
+        )
+
+
+def save_reviewed_records(
+    records: list[dict],
+    source_file_path: str | None = None,
+    user_id: str | None = None,
+) -> PipelineResult:
+    """Save reviewed bill line items after the user confirms them."""
+    validated_records: list[dict] = []
+    warnings: list[str] = []
+    for index, record in enumerate(records, start=1):
+        _normalize_record_for_reports(record)
+        is_valid, record_warnings = validate_record(record)
+        if not is_valid:
+            return PipelineResult(
+                success=False,
+                stage="validation",
+                record=record,
+                records=records,
+                warnings=record_warnings,
+                error_message=f"Please review item {index} before saving.",
+            )
+        validated_records.append(record)
+        warnings.extend(f"Item {index}: {warning}" for warning in record_warnings)
+
+    try:
+        saved_records = _save_records(validated_records, source_file_path=source_file_path, user_id=user_id)
+        return PipelineResult(success=True, record=saved_records[0], records=saved_records, warnings=warnings)
+    except Exception as exc:
+        logger.error("Reviewed multi-record save failed: %s", exc)
+        return PipelineResult(
+            success=False,
+            stage="db",
+            records=records,
+            warnings=warnings,
+            error_message="Couldn't save these bill items. Please try again.",
         )
 
 
@@ -404,13 +939,64 @@ def ask_ai_assistant(question: str) -> str:
         return "RaithuMitra AI could not answer right now. Please try again."
 
 
-def _save_record(record: dict, source_file_path: str | None = None) -> int:
+def _save_record(record: dict, source_file_path: str | None = None, user_id: str | None = None) -> int:
+    _normalize_record_for_reports(record)
     if source_file_path and Path(source_file_path).exists():
         try:
-            return _db_save_record(record, source_file_path=source_file_path)
+            return _db_save_record(record, source_file_path=source_file_path, user_id=user_id)
         except TypeError:
+            if user_id is not None:
+                return _db_save_record(record, user_id=user_id)
             return _db_save_record(record)
-    return _db_save_record(record)
+    return _db_save_record(record, user_id=user_id)
+
+
+def _normalize_record_for_reports(record: dict) -> dict:
+    """Normalize AI/manual field aliases before validation, DB save, and reports."""
+    if not isinstance(record, dict):
+        return record
+
+    if "amount" not in record or record.get("amount") in (None, ""):
+        for alias in ("expense", "income", "total_income"):
+            if record.get(alias) not in (None, ""):
+                record["amount"] = record.get(alias)
+                break
+
+    record_type = str(record.get("record_type") or "").strip().lower()
+    activity = str(record.get("activity") or "").strip().lower()
+    expense_activities = {"fertilizer", "pesticide", "seed", "spray", "expense"}
+    yield_activities = {"harvest", "yield", "sale"}
+
+    if not record_type:
+        if activity in expense_activities or record.get("expense") not in (None, ""):
+            record_type = "expense"
+        elif activity in yield_activities or record.get("income") not in (None, ""):
+            record_type = "yield"
+    if record_type in {"fertilizer", "pesticide", "seed", "spray"}:
+        record_type = "expense"
+    if record_type in {"harvest", "sale"}:
+        record_type = "yield"
+    if record_type:
+        record["record_type"] = record_type
+
+    if not record.get("item"):
+        record["item"] = record.get("fertilizer") or record.get("pesticide") or record.get("seed")
+
+    return record
+
+
+def _save_records(
+    records: list[dict],
+    source_file_path: str | None = None,
+    user_id: str | None = None,
+) -> list[dict]:
+    saved_records: list[dict] = []
+    for index, record in enumerate(records):
+        row_source = source_file_path if index == 0 else None
+        record_id = _save_record(record, source_file_path=row_source, user_id=user_id)
+        saved_record = {**record, "id": record_id}
+        saved_records.append(saved_record)
+    return saved_records
 
 
 def _can_use_demo_fallback(exc: Exception, source_path: str | None = None) -> bool:
