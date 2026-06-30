@@ -114,7 +114,9 @@ def _ensure_wav(audio_path: str) -> str:
     if path.suffix.lower() == ".wav":
         return audio_path
 
-    import tempfile, subprocess, shutil
+    import tempfile
+    import subprocess
+    import shutil
 
     if not shutil.which("ffmpeg"):
         logger.warning(
