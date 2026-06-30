@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +37,6 @@ class TestPreprocessor:
 
     def test_deskew_near_zero_angle_unchanged(self, tmp_path):
         """Images with < 0.5 degree skew should not be rotated."""
-        import cv2
         from src.ocr.preprocessor import _deskew
 
         # Straight horizontal lines → near-zero skew
@@ -86,16 +85,16 @@ class TestExtractor:
     @patch("src.ocr.extractor.preprocess_image")
     @patch("src.ocr.extractor._enhance_for_retry", return_value="/tmp/enhanced.png")
     def test_low_confidence_triggers_retry(self, mock_enhance, mock_pre, mock_tess, tmp_path):
-        from src.ocr.extractor import _run_ocr, CONFIDENCE_THRESHOLD
+        from src.ocr.extractor import _run_ocr
 
         mock_pre.return_value = np.zeros((100, 100), dtype=np.uint8)
-        result = _run_ocr(str(tmp_path / "fake.png"))
+        _run_ocr(str(tmp_path / "fake.png"))
         # retry was triggered
         mock_enhance.assert_called_once()
 
     def test_empty_image_produces_warning(self, tmp_path):
         import cv2
-        from src.ocr.extractor import extract_text, _run_ocr
+        from src.ocr.extractor import _run_ocr
 
         # Create blank image
         img_path = tmp_path / "blank.png"
