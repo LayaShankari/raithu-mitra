@@ -1,0 +1,33 @@
+# Raithu Mitra — Development / Code Quality dependencies
+# Install with: pip install -r requirements-dev.txt
+# These are NOT required at runtime — only for linting, type-checking,
+# and security scanning during development / CI
+# (see .pre-commit-config.yaml and .gitlab-ci.yml).
+
+# Linting / formatting
+ruff>=0.12.0
+flake8>=7.1.1
+flake8-bugbear>=24.8.19
+pylint>=3.3.1
+
+# Type checking
+mypy>=1.16.1
+
+# Dead code detection
+vulture>=2.14
+
+# Security scanning
+bandit[toml]>=1.8.6
+semgrep>=1.96.0
+detect-secrets>=1.5.0
+pip-audit>=2.7.3
+
+# Modernize Python syntax
+pyupgrade>=3.19.0
+
+# Git hook runner
+pre-commit>=4.0.0
+
+# Test coverage (used by .gitlab-ci.yml)
+pytest>=8.1.0
+pytest-cov>=5.0.0

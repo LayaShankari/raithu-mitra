@@ -1,0 +1,19 @@
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "venv", "frontend/tests", "backend/tests", "data/test_samples"]
+skips = ["B101"]  # B101: assert_used — fine in tests/dev code
+
+[tool.vulture]
+paths = ["frontend/src", "backend/src", "frontend/app.py", "backend/run_api.py", "backend/setup_db.py"]
+exclude = ["*/tests/*", "*/.venv/*", "*/venv/*", "data/test_samples/*"]
+min_confidence = 80
+sort_by_size = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = ["data/test_samples", ".venv", "venv"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+exclude = ["data/test_samples", "tests"]
