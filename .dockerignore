@@ -1,0 +1,75 @@
+# Git
+.git/
+.gitignore
+.gitattributes
+.git-lab-ci.yml
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment / secrets — never bake these into an image
+.env
+.env.*
+!.env.example
+frontend/.streamlit/secrets.toml
+
+# Large AI models — download at runtime / mount as a volume instead
+backend/models/*.gguf
+backend/models/*.bin
+backend/models/llm/*.gguf
+backend/models/whisper/*.bin
+
+# Local databases & uploads (mount as volumes, don't bake in)
+*.db
+*.sqlite3
+backend/data/
+uploads/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docs not needed at runtime
+docs/
+specs/
+.specify/
+CHANGELOG.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+AGENTS.md
+USER_MANUAL.md
+README.md
+frontend/README.md
+backend/README.md
+
+# Tests (not needed in the runtime image)
+backend/tests/
+frontend/tests/
+
+# Test sample data
+data/test_samples/
+
+# Misc accidental files
+frontend/=1.2.0
+
+# Build artifacts
+build/
+dist/
+*.zip
