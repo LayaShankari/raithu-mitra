@@ -1,51 +1,44 @@
 stages:
-  - quality
-  - security
+  - lint
+  - format
+  - type_check
   - test
-  - release
+  - coverage
+  - security
+  - compliance
+  - changelog
 
 default:
   image: python:3.12
+  before_script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements-dev.txt
+    - pip install -r frontend/requirements.txt
 
-before_script:
-  - python -m pip install --upgrade pip
-  - pip install -r backend/requirements.txt -r frontend/requirements.txt
-  - pip install ruff mypy bandit detect-secrets pip-audit pytest-cov
-
-ruff:
-  stage: quality
+lint:
+  stage: lint
   script:
     - ruff check .
 
 format:
-  stage: quality
+  stage: format
   script:
     - ruff format --check .
 
-mypy:
-  stage: quality
+type_check:
+  stage: type_check
   script:
     - mypy backend frontend
 
-bandit:
-  stage: security
-  script:
-    - bandit -r backend frontend
-
-secret_scanning:
-  stage: security
-  script:
-    - detect-secrets scan --all-files
-
-dependency_audit:
-  stage: security
-  script:
-    - pip-audit -r backend/requirements.txt -r frontend/requirements.txt
-
-pytest:
+test:
   stage: test
   script:
-    - pytest --cov=backend --cov=frontend --cov-report=term-missing --cov-report=xml
+    - pytest backend/tests frontend/tests
+
+coverage:
+  stage: coverage
+  script:
+    - pytest backend/tests frontend/tests --cov=backend --cov=frontend --cov-report=term-missing --cov-report=xml
   coverage: '/TOTAL.+ ([0-9]{1,3}%)/'
   artifacts:
     when: always
@@ -56,8 +49,28 @@ pytest:
     paths:
       - coverage.xml
 
-changelog:
-  stage: release
+security_scan:
+  stage: security
+  script:
+    - bandit -r backend frontend
+
+secret_scan:
+  stage: security
+  script:
+    - detect-secrets scan --all-files
+
+dependency_audit:
+  stage: compliance
+  script:
+    - pip-audit -r backend/requirements.txt -r frontend/requirements.txt
+
+dead_code:
+  stage: compliance
+  script:
+    - vulture backend frontend --min-confidence 80
+
+changelog_check:
+  stage: changelog
   image:
     name: orhunp/git-cliff:latest
     entrypoint: [""]
