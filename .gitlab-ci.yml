@@ -1,0 +1,69 @@
+stages:
+  - quality
+  - security
+  - test
+  - release
+
+default:
+  image: python:3.12
+
+before_script:
+  - python -m pip install --upgrade pip
+  - pip install -r backend/requirements.txt -r frontend/requirements.txt
+  - pip install ruff mypy bandit detect-secrets pip-audit pytest-cov
+
+ruff:
+  stage: quality
+  script:
+    - ruff check .
+
+format:
+  stage: quality
+  script:
+    - ruff format --check .
+
+mypy:
+  stage: quality
+  script:
+    - mypy backend frontend
+
+bandit:
+  stage: security
+  script:
+    - bandit -r backend frontend
+
+secret_scanning:
+  stage: security
+  script:
+    - detect-secrets scan --all-files
+
+dependency_audit:
+  stage: security
+  script:
+    - pip-audit -r backend/requirements.txt -r frontend/requirements.txt
+
+pytest:
+  stage: test
+  script:
+    - pytest --cov=backend --cov=frontend --cov-report=term-missing --cov-report=xml
+  coverage: '/TOTAL.+ ([0-9]{1,3}%)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    paths:
+      - coverage.xml
+
+changelog:
+  stage: release
+  image:
+    name: orhunp/git-cliff:latest
+    entrypoint: [""]
+  before_script: []
+  script:
+    - git-cliff --config cliff.toml --output CHANGELOG.md
+    - git diff --exit-code CHANGELOG.md
+  rules:
+    - if: '$CI_COMMIT_TAG'
