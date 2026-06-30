@@ -116,7 +116,7 @@ class TestExtractStructured:
         from src.llm.extractor import extract_structured
 
         call_count = 0
-        original_llm = self._mock_llm(GOOD_RESPONSE)
+        self._mock_llm(GOOD_RESPONSE)
 
         def side_effect(*args, **kwargs):
             nonlocal call_count
