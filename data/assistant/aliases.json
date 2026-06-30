@@ -3,5 +3,13 @@
   "dap": ["dap", "డి ఏ పి", "డిఎపి", "डीएपी", "डी ए पी"],
   "neem_oil": ["neem oil", "వేప నూనె", "नीम तेल"],
   "mancozeb": ["mancozeb", "మాంకోజెబ్", "मैंकोजेब"],
-  "emamectin_benzoate": ["emamectin", "emamectin benzoate", "ఎమామెక్టిన్", "एमामेक्टिन"]
+  "emamectin_benzoate": ["emamectin", "emamectin benzoate", "ఎమామెక్టిన్", "एमामेक्टिन"],
+  "mop": ["mop", "muriate of potash", "potash", "एमओपी"],
+  "npk": ["npk", "19:19:19", "20:20:0", "12:32:16", "10:26:26"],
+  "zinc_sulphate": ["zinc sulphate", "zinc sulfate", "zinc", "జింక్", "जिंक"],
+  "ssp": ["ssp", "single super phosphate", "सिंगल सुपर फॉस्फेट"],
+  "imidacloprid": ["imidacloprid", "confidor", "ఇమిడాక్లోప్రిడ్", "इमिडाक्लोप्रिड"],
+  "thiamethoxam": ["thiamethoxam", "actara", "థయామెథాక్సామ్", "थायामेथोक्साम"],
+  "carbendazim": ["carbendazim", "bavistin", "కార్బెండాజిమ్", "कार्बेन्डाजिम"],
+  "glyphosate": ["glyphosate", "roundup", "గ్లైఫోసేట్", "ग्लाइफोसेट"]
 }
